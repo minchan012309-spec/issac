@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Noreut.Core
+{
+    public sealed class Recipe
+    {
+        public readonly string Name;
+        public readonly int Price;
+        public readonly int UnlockDay;
+        public readonly Ingredient[] Fillings;
+
+        public Recipe(string name, int price, int unlockDay, params Ingredient[] fillings)
+        {
+            Name = name; Price = price; UnlockDay = unlockDay; Fillings = fillings;
+        }
+
+        public static readonly Recipe[] Menu =
+        {
+            new Recipe("노릇 기본", 3200, 1, Ingredient.Egg, Ingredient.Cabbage, Ingredient.SweetSauce),
+            new Recipe("햄치즈 노릇", 3900, 1, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.SweetSauce),
+            new Recipe("옛날 시장통", 3500, 2, Ingredient.Egg, Ingredient.Cabbage, Ingredient.Ketchup, Ingredient.Sugar),
+            new Recipe("베이컨 브런치", 4600, 3, Ingredient.Egg, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Mayo),
+            new Recipe("콘치즈 폭탄", 4400, 4, Ingredient.Egg, Ingredient.Corn, Ingredient.Cheese, Ingredient.Mayo, Ingredient.Sugar),
+            new Recipe("불고기 한판", 5200, 5, Ingredient.Bulgogi, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Mayo),
+            new Recipe("매콤 불베", 5900, 7, Ingredient.Bulgogi, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Pickle, Ingredient.SpicySauce),
+            new Recipe("다 때려넣어", 7900, 9, Ingredient.Egg, Ingredient.Ham, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Ketchup, Ingredient.Mayo),
+        };
+
+        public static List<Recipe> Unlocked(int day) => Menu.Where(r => r.UnlockDay <= day).ToList();
+
+        public static HashSet<Ingredient> IngredientsFor(int day)
+        {
+            var set = new HashSet<Ingredient> { Ingredient.Bread };
+            foreach (var r in Unlocked(day)) foreach (var f in r.Fillings) set.Add(f);
+            return set;
+        }
+    }
+
+    public sealed class OrderLine
+    {
+        public Recipe Recipe;
+        public Ingredient? Without;
+        public Ingredient? Extra;
+        public bool Done;
+
+        public Dictionary<Ingredient, int> Required()
+        {
+            var need = new Dictionary<Ingredient, int>();
+            foreach (var f in Recipe.Fillings) need[f] = need.TryGetValue(f, out var n) ? n + 1 : 1;
+            if (Without.HasValue) need.Remove(Without.Value);
+            if (Extra.HasValue) need[Extra.Value] = (need.TryGetValue(Extra.Value, out var m) ? m : 0) + 1;
+            return need;
+        }
+    }
+
+    public sealed class Order
+    {
+        public int Number;
+        public bool Delivery;
+        public int CustomerSeed;
+        public readonly List<OrderLine> Lines = new List<OrderLine>();
+        public float MaxPatience;
+        public float Patience;
+        public float ScoreSum;
+        public float PatienceRatio => MaxPatience <= 0 ? 0 : Math.Max(0, Patience / MaxPatience);
+        public bool Complete => Lines.All(l => l.Done);
+    }
+
+    public struct Verdict
+    {
+        public float Score;          // 0~100
+        public List<string> Notes;
+        public int Missing, Extra;
+    }
+
+    public static class Judge
+    {
+        public static Verdict Evaluate(OrderLine line, Toast toast)
+        {
+            var need = line.Required();
+            var v = new Verdict { Notes = new List<string>() };
+            var seen = new HashSet<Ingredient>(need.Keys);
+            foreach (var l in toast.Layers) if (l.Kind != Ingredient.Bread) seen.Add(l.Kind);
+            foreach (var i in seen)
+            {
+                need.TryGetValue(i, out int want);
+                int have = toast.Count(i);
+                if (have < want) { v.Missing += want - have; v.Notes.Add(Food.Name(i) + " 빠짐"); }
+                else if (have > want) { v.Extra += have - want; v.Notes.Add(Food.Name(i) + (want == 0 ? " 안 시켰음" : " 과함")); }
+            }
+
+            var cooked = toast.Layers.Where(l => l.Grilled != null).ToList();
+            float quality = cooked.Count == 0 ? 0f : cooked.Average(l => l.Quality);
+            if (cooked.Any(l => l.Grilled.IsBurnt)) v.Notes.Add("탔음");
+            else if (cooked.Any(l => l.Quality < 0.45f)) v.Notes.Add("덜 익음");
+            else if (quality >= 0.95f) v.Notes.Add("굽기 완벽");
+
+            float score = 45f + 55f * quality - 25f * v.Missing - 16f * v.Extra;
+            v.Score = Math.Max(0f, Math.Min(100f, score));
+            return v;
+        }
+
+        /// <summary>주문 안에서 이 토스트와 제일 잘 맞는 줄.</summary>
+        public static OrderLine BestLine(Order o, Toast t, out Verdict verdict)
+        {
+            OrderLine best = null;
+            verdict = default;
+            foreach (var l in o.Lines)
+            {
+                if (l.Done) continue;
+                var v = Evaluate(l, t);
+                int wrong = v.Missing + v.Extra;
+                int bestWrong = verdict.Missing + verdict.Extra;
+                if (best == null || wrong < bestWrong || (wrong == bestWrong && v.Score > verdict.Score)) { best = l; verdict = v; }
+            }
+            return best;
+        }
+    }
+}

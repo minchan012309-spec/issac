@@ -1,0 +1,237 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Noreut.EditorTools
+{
+    /// <summary>프로젝트를 처음 열면 URP 설정, 재질, 씬을 자동으로 만든다. 메뉴에서 다시 실행할 수 있다.</summary>
+    [InitializeOnLoad]
+    public static class ProjectSetup
+    {
+        const string Settings = "Assets/Noreut/Settings", Mats = "Assets/Noreut/Resources/Materials", ScenePath = "Assets/Noreut/Scenes/Main.unity";
+
+        [Serializable] class MatSpec { public string name, tex, normal; public float r, g, b, a, metallic, smoothness, bump, tiling, emission; }
+        [Serializable] class MatFile { public MatSpec[] items; }
+
+        static ProjectSetup()
+        {
+            EditorApplication.delayCall += () => { if (!Application.isBatchMode && !File.Exists(ScenePath)) Run(); };
+        }
+
+        [MenuItem("노릇/프로젝트 다시 설정")]
+        public static void Run()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            foreach (var d in new[] { Settings, Mats, "Assets/Noreut/Scenes" }) Directory.CreateDirectory(d);
+            AssetDatabase.Refresh();
+            SetupPipeline();
+            SetupMaterials();
+            SetupPlayer();
+            BuildScene();
+            AssetDatabase.SaveAssets();
+#if !ENABLE_LEGACY_INPUT_MANAGER
+            Debug.LogError("[노릇] Project Settings > Player > Active Input Handling을 'Both' 또는 'Input Manager (Old)'로 바꿔 주세요.");
+#endif
+            Debug.Log("[노릇] 준비 끝. 재생 버튼을 누르세요.");
+        }
+
+        static void SetupPipeline()
+        {
+            string rp = Settings + "/Renderer.asset", ap = Settings + "/URP.asset";
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rp);
+            if (!renderer)
+            {
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, rp);
+                renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+                ResourceReloader.ReloadAllNullIn(renderer, "Packages/com.unity.render-pipelines.universal");
+                renderer.renderingMode = RenderingMode.ForwardPlus;
+                AddAmbientOcclusion(renderer);
+                EditorUtility.SetDirty(renderer);
+            }
+            var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ap);
+            if (!urp) { urp = UniversalRenderPipelineAsset.Create(renderer); AssetDatabase.CreateAsset(urp, ap); }
+            urp.supportsHDR = true; urp.msaaSampleCount = 4; urp.shadowDistance = 14; urp.supportsCameraOpaqueTexture = false;
+            var so = new SerializedObject(urp);
+            Set(so, "m_AdditionalLightShadowsSupported", p => p.boolValue = true);
+            Set(so, "m_SoftShadowsSupported", p => p.boolValue = true);
+            Set(so, "m_AdditionalLightsShadowmapResolution", p => p.intValue = 4096);
+            Set(so, "m_MainLightShadowmapResolution", p => p.intValue = 2048);
+            Set(so, "m_ReflectionProbeBoxProjection", p => p.boolValue = true);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(urp);
+            GraphicsSettings.defaultRenderPipeline = urp;
+            int current = QualitySettings.GetQualityLevel();
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = urp;
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            }
+            QualitySettings.SetQualityLevel(current, true);
+        }
+
+        static void AddAmbientOcclusion(UniversalRendererData data)
+        {
+            var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
+            ao.name = "SSAO";
+            AssetDatabase.AddObjectToAsset(ao, data);
+            data.rendererFeatures.Add(ao);
+            var s = new SerializedObject(ao);
+            Set(s, "m_Settings.Intensity", p => p.floatValue = 1.6f);
+            Set(s, "m_Settings.Radius", p => p.floatValue = .06f);
+            Set(s, "m_Settings.DirectLightingStrength", p => p.floatValue = .3f);
+            s.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            // 렌더러가 기능을 잃지 않도록 로컬 ID 목록도 채운다.
+            if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ao, out _, out long id)) return;
+            var so = new SerializedObject(data);
+            Set(so, "m_RendererFeatureMap", p => { p.arraySize = 1; p.GetArrayElementAtIndex(0).longValue = id; });
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void Set(SerializedObject so, string path, Action<SerializedProperty> set)
+        {
+            var p = so.FindProperty(path);
+            if (p != null) set(p); else Debug.LogWarning($"[노릇] 이 URP 버전에는 {path} 설정이 없어 건너뜀");
+        }
+
+        static void SetupMaterials()
+        {
+            var file = JsonUtility.FromJson<MatFile>(File.ReadAllText("Assets/Noreut/Resources/Data/materials.json"));
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            foreach (var s in file.items)
+            {
+                var m = GetMat(s.name, lit);
+                m.SetColor("_BaseColor", new Color(s.r, s.g, s.b, s.a));
+                var tex = Tex(s.tex);
+                m.SetTexture("_BaseMap", tex);
+                m.SetTextureScale("_BaseMap", Vector2.one * s.tiling);
+                m.SetFloat("_Metallic", s.metallic);
+                m.SetFloat("_Smoothness", s.smoothness);
+                var n = string.IsNullOrEmpty(s.normal) ? null : Tex(s.normal + "_n");
+                m.SetTexture("_BumpMap", n); m.SetFloat("_BumpScale", s.bump); Key(m, "_NORMALMAP", n);
+                bool glow = s.emission > 0;
+                Key(m, "_EMISSION", glow);
+                if (glow)
+                {
+                    m.SetColor("_EmissionColor", new Color(s.r, s.g, s.b).linear * s.emission); m.SetTexture("_EmissionMap", tex);
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                }
+                if (s.a < 1) Transparent(m, false);
+                EditorUtility.SetDirty(m);
+            }
+            var unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            foreach (var (name, tex, add) in new[] { ("FxSmoke", "smoke", false), ("FxGlow", "glow", true), ("FxCrumb", "glow", false) })
+            {
+                var m = GetMat(name, unlit);
+                m.SetTexture("_BaseMap", Tex(tex)); m.SetColor("_BaseColor", add ? new Color(2, 2, 2, 1) : Color.white);
+                Transparent(m, add); EditorUtility.SetDirty(m);
+            }
+        }
+
+        static Material GetMat(string name, Shader shader)
+        {
+            string p = $"{Mats}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, p); }
+            m.shader = shader;
+            return m;
+        }
+
+        static Texture2D Tex(string n) => string.IsNullOrEmpty(n) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Noreut/Resources/Textures/{n}.png");
+        static void Key(Material m, string k, bool on) { if (on) m.EnableKeyword(k); else m.DisableKeyword(k); }
+
+        static void Transparent(Material m, bool additive)
+        {
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            m.SetFloat("_ZWrite", 0);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetShaderPassEnabled("DepthOnly", false); m.SetShaderPassEnabled("ShadowCaster", false);
+            m.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        static void SetupPlayer()
+        {
+            PlayerSettings.productName = "노릇: 1인칭 토스트 알바";
+            PlayerSettings.companyName = "Noreut";
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080;
+            var icon = Tex("icon");
+            if (icon) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        }
+
+        /// <summary>카메라, 후처리, Game만 담은 씬. 가게는 재생할 때 KitchenBuilder가 조립한다.</summary>
+        [MenuItem("노릇/씬 다시 만들기")]
+        public static void BuildScene()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            string pp = Settings + "/PostFX.asset";
+            AssetDatabase.DeleteAsset(pp);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, pp);
+            KitchenBuilder.FillProfile(profile);
+            foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+            EditorUtility.SetDirty(profile);
+            var v = new GameObject("PostFX").AddComponent<Volume>();
+            v.isGlobal = true; v.sharedProfile = profile;
+            var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
+            Game.SetupCamera(cam.GetComponent<Camera>());
+            new GameObject("Game").AddComponent<Game>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        [MenuItem("노릇/Windows 빌드")]
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/Noreut.exe");
+        [MenuItem("노릇/Mac 빌드")]
+        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "Builds/Mac/Noreut.app");
+        static void Build(BuildTarget t, string path)
+        {
+            var r = BuildPipeline.BuildPlayer(new[] { ScenePath }, path, t, BuildOptions.None);
+            Debug.Log($"[노릇] 빌드 {r.summary.result}: {path}");
+        }
+    }
+
+    /// <summary>생성된 에셋의 임포트 옵션을 고정한다.</summary>
+    sealed class ImportRules : AssetPostprocessor
+    {
+        bool Mine => assetPath.StartsWith("Assets/Noreut/Resources/");
+
+        void OnPreprocessTexture()
+        {
+            if (!Mine) return;
+            var t = (TextureImporter)assetImporter;
+            string n = Path.GetFileNameWithoutExtension(assetPath);
+            if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap;
+            t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 2048;
+            t.alphaIsTransparency = n == "smoke" || n == "glow";
+            t.textureCompression = TextureImporterCompression.CompressedHQ;
+        }
+
+        void OnPreprocessModel()
+        {
+            if (!Mine) return;
+            var m = (ModelImporter)assetImporter;
+            m.animationType = ModelImporterAnimationType.None; m.importAnimation = false; m.importCameras = false; m.importLights = false;
+            m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
+        }
+
+        void OnPreprocessAudio()
+        {
+            if (!Mine) return;
+            var a = (AudioImporter)assetImporter; var s = a.defaultSampleSettings;
+            bool isLong = assetPath.Contains("music") || assetPath.Contains("ambience");
+            s.loadType = isLong ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+            a.defaultSampleSettings = s;
+        }
+    }
+}

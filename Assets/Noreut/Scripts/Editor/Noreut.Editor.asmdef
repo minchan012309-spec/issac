@@ -1,0 +1,1 @@
+{ "name": "Noreut.Editor", "references": ["Noreut.Core", "Noreut.Game", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }

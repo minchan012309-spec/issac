@@ -1,0 +1,1 @@
+{ "name": "Noreut.Game", "rootNamespace": "Noreut", "references": ["Noreut.Core", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.UI"], "autoReferenced": true }

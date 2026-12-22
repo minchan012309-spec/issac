@@ -1,0 +1,409 @@
+{
+ "items": [
+  {
+   "name": "Room",
+   "model": "room",
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Street",
+   "model": "street",
+   "x": 0,
+   "y": 0,
+   "z": 2.2,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Counter",
+   "model": "counter",
+   "x": 0,
+   "y": 0.875,
+   "z": 0.2,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Griddle",
+   "model": "griddle",
+   "x": 0,
+   "y": 0.93,
+   "z": 0.1,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Rail",
+   "model": "rail",
+   "x": 0,
+   "y": 1.0,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Cabbage",
+   "model": "pan",
+   "x": -0.51,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Cabbage",
+   "model": "fill_cabbage",
+   "x": -0.51,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Ham",
+   "model": "pan",
+   "x": -0.34,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Ham",
+   "model": "fill_ham",
+   "x": -0.34,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Cheese",
+   "model": "pan",
+   "x": -0.17,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Cheese",
+   "model": "fill_cheese",
+   "x": -0.17,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Pickle",
+   "model": "pan",
+   "x": 0.0,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Pickle",
+   "model": "fill_pickle",
+   "x": 0.0,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Corn",
+   "model": "pan",
+   "x": 0.17,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Corn",
+   "model": "fill_corn",
+   "x": 0.17,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Bacon",
+   "model": "pan",
+   "x": 0.34,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Bacon",
+   "model": "fill_bacon",
+   "x": 0.34,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Bulgogi",
+   "model": "pan",
+   "x": 0.51,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Bulgogi",
+   "model": "fill_bulgogi",
+   "x": 0.51,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Bread",
+   "model": "breadbin",
+   "x": -0.7,
+   "y": 0.9,
+   "z": 0.16,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Butter",
+   "model": "buttertub",
+   "x": -0.7,
+   "y": 0.9,
+   "z": -0.13,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Egg",
+   "model": "eggcrate",
+   "x": -0.98,
+   "y": 0.9,
+   "z": 0.13,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Gloves",
+   "model": "glovebox",
+   "x": -0.98,
+   "y": 0.9,
+   "z": -0.13,
+   "yaw": 12,
+   "scale": 1
+  },
+  {
+   "name": "Board",
+   "model": "board",
+   "x": 0.82,
+   "y": 0.9,
+   "z": 0.0,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Paper",
+   "model": "paperstack",
+   "x": 1.2,
+   "y": 0.9,
+   "z": 0.0,
+   "yaw": -6,
+   "scale": 1
+  },
+  {
+   "name": "Src_SweetSauce",
+   "model": "bottle_sweet",
+   "x": 0.62,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Ketchup",
+   "model": "bottle_ketchup",
+   "x": 0.72,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Mayo",
+   "model": "bottle_mayo",
+   "x": 0.82,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_SpicySauce",
+   "model": "bottle_spicy",
+   "x": 0.92,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Sugar",
+   "model": "shaker",
+   "x": 1.02,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Trash",
+   "model": "trash",
+   "x": 0.62,
+   "y": 0.56,
+   "z": -0.42,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Printer",
+   "model": "printer",
+   "x": 1.2,
+   "y": 0.9,
+   "z": 0.36,
+   "yaw": -14,
+   "scale": 1
+  },
+  {
+   "name": "Tablet",
+   "model": "tablet",
+   "x": -1.0,
+   "y": 0.9,
+   "z": 0.46,
+   "yaw": -20,
+   "scale": 1
+  },
+  {
+   "name": "Shelf",
+   "model": "shelf",
+   "x": 0,
+   "y": 1.17,
+   "z": 0.9,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Bag1",
+   "model": "bag",
+   "x": -0.92,
+   "y": 1.188,
+   "z": 0.92,
+   "yaw": 8,
+   "scale": 1
+  },
+  {
+   "name": "Bag2",
+   "model": "bag",
+   "x": -0.72,
+   "y": 1.188,
+   "z": 0.95,
+   "yaw": -10,
+   "scale": 1
+  },
+  {
+   "name": "Plant",
+   "model": "plant",
+   "x": 1.0,
+   "y": 1.188,
+   "z": 0.92,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Napkin",
+   "model": "napkin",
+   "x": 0.78,
+   "y": 1.188,
+   "z": 0.9,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Cup1",
+   "model": "cup",
+   "x": 0.62,
+   "y": 1.188,
+   "z": 0.93,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Cup2",
+   "model": "cup",
+   "x": 0.53,
+   "y": 1.188,
+   "z": 0.9,
+   "yaw": 30,
+   "scale": 1
+  },
+  {
+   "name": "Lamp1",
+   "model": "lamp",
+   "x": -0.62,
+   "y": 1.95,
+   "z": 0.88,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Lamp2",
+   "model": "lamp",
+   "x": 0.0,
+   "y": 1.95,
+   "z": 0.88,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Lamp3",
+   "model": "lamp",
+   "x": 0.62,
+   "y": 1.95,
+   "z": 0.88,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Sign",
+   "model": "sign",
+   "x": 0,
+   "y": 2.63,
+   "z": 0.92,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "MenuBoard",
+   "model": "menuboard",
+   "x": -1.25,
+   "y": 1.75,
+   "z": 1.0,
+   "yaw": -24,
+   "scale": 0.72
+  }
+ ]
+}

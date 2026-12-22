@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using Noreut.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Noreut
+{
+    /// <summary>layout.json을 읽어 가게를 조립한다. 에디터의 씬 생성 메뉴와 런타임이 같이 쓴다.</summary>
+    public static class KitchenBuilder
+    {
+        public const string RootName = "Kitchen";
+        public const float GrillTop = .936f, BoardTop = .927f;
+        public static readonly Vector3[] Slots = MakeSlots();
+        public static readonly Vector3[] BoardSpots = { new Vector3(.69f, BoardTop, .01f), new Vector3(.94f, BoardTop, .01f) };
+
+        static Vector3[] MakeSlots()
+        {
+            var v = new Vector3[8];
+            for (int i = 0; i < 8; i++) v[i] = new Vector3(-.33f + .22f * (i % 4), GrillTop, i < 4 ? 0f : .23f);
+            return v;
+        }
+
+        public static Transform Build()
+        {
+            var root = new GameObject(RootName).transform;
+            var file = JsonUtility.FromJson<LayoutFile>(Lib.Load<TextAsset>("Data/layout").text);
+            foreach (var it in file.items)
+            {
+                var go = Lib.Spawn(it.model, root, it.name);
+                go.transform.localPosition = new Vector3(it.x, it.y, it.z);
+                go.transform.localRotation = Quaternion.Euler(0, it.yaw, 0);
+                go.transform.localScale = Vector3.one * it.scale;
+                Setup(go, it.name);
+            }
+            for (int i = 0; i < Slots.Length; i++) Zone(root, "Slot" + i, Slots[i] + Vector3.up * .012f, new Vector3(.2f, .05f, .21f), TargetKind.Slot, i, "철판");
+            for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.23f, .08f, .27f), TargetKind.Board, i, "조립대");
+            Lights(root);
+            return root;
+        }
+
+        static void Setup(GameObject go, string name)
+        {
+            if (name == "Src_Butter") { Clickable(go, TargetKind.Butter, "버터"); return; }
+            if (name == "Src_Gloves") { Clickable(go, TargetKind.Gloves, "위생장갑"); return; }
+            if (name == "Src_Paper") { Clickable(go, TargetKind.Paper, "포장지"); return; }
+            if (name == "Trash") { Clickable(go, TargetKind.Trash, "쓰레기통"); return; }
+            if (name == "Bag1" || name == "Bag2" || name == "Tablet") { Clickable(go, TargetKind.Delivery, "배달 픽업"); return; }
+            if (name.StartsWith("Src_") && Enum.TryParse(name.Substring(4), out Ingredient ing)) Clickable(go, TargetKind.Source, Food.Name(ing)).Ingredient = ing;
+        }
+
+        static Target Clickable(GameObject go, TargetKind kind, string label)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            var box = go.AddComponent<BoxCollider>();
+            if (rs.Length > 0)
+            {
+                // 회전한 물체도 딱 맞도록 로컬 공간에서 범위를 잰다.
+                var min = Vector3.one * float.MaxValue; var max = -min;
+                foreach (var r in rs)
+                {
+                    var b = r.localBounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var p = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1));
+                        p = go.transform.InverseTransformPoint(r.transform.TransformPoint(p));
+                        min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+                    }
+                }
+                box.center = (min + max) / 2; box.size = max - min;
+            }
+            var t = go.AddComponent<Target>();
+            t.Kind = kind; t.Label = label;
+            t.Visual = go.transform.childCount > 0 ? go.transform.GetChild(0) : null;
+            // 임포터가 루트에 스케일을 넣었을 수 있으니 1이 아닌 비주얼은 건드리지 않는다.
+            if (t.Visual && (t.Visual.localScale - Vector3.one).sqrMagnitude > 1e-4f) t.Visual = null;
+            return t;
+        }
+
+        public static Target Zone(Transform root, string name, Vector3 pos, Vector3 size, TargetKind kind, int index, string label)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = pos;
+            go.AddComponent<BoxCollider>().size = size;
+            var t = go.AddComponent<Target>();
+            t.Kind = kind; t.Index = index; t.Label = label;
+            return t;
+        }
+
+        static void Lights(Transform root)
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.42f, .44f, .52f);
+            RenderSettings.ambientEquatorColor = new Color(.40f, .34f, .29f);
+            RenderSettings.ambientGroundColor = new Color(.20f, .15f, .12f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(.16f, .21f, .34f);
+            RenderSettings.fogStartDistance = 6; RenderSettings.fogEndDistance = 26;
+
+            Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .86f, .68f), 26, 85, true);
+            Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .93f, .84f), 13, 80, true);
+            Spot(root, "CustomerLight", new Vector3(0, 2.55f, .55f), new Vector3(0, 1.3f, 1.7f), new Color(1, .84f, .64f), 14, 110, false);
+            var dusk = new GameObject("Dusk").AddComponent<Light>();
+            dusk.transform.SetParent(root, false);
+            dusk.type = LightType.Directional; dusk.color = new Color(.52f, .64f, 1f); dusk.intensity = .55f;
+            dusk.transform.rotation = Quaternion.Euler(42, 155, 0);
+            dusk.shadows = LightShadows.Soft;
+
+            var probe = new GameObject("Reflection").AddComponent<ReflectionProbe>();
+            probe.transform.SetParent(root, false);
+            probe.transform.localPosition = new Vector3(0, 1.5f, .1f);
+            probe.size = new Vector3(8, 6, 8);
+            probe.resolution = 256; probe.hdr = true;
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
+            probe.backgroundColor = new Color(.16f, .21f, .34f);
+        }
+
+        static void Spot(Transform root, string name, Vector3 pos, Vector3 at, Color c, float intensity, float angle, bool shadows)
+        {
+            var l = new GameObject(name).AddComponent<Light>();
+            l.transform.SetParent(root, false);
+            l.transform.localPosition = pos;
+            l.transform.rotation = Quaternion.LookRotation(at - pos, Vector3.forward);
+            l.type = LightType.Spot; l.color = c; l.intensity = intensity; l.range = 7;
+            l.spotAngle = angle; l.innerSpotAngle = angle * .55f;
+            l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            l.shadowStrength = .85f; l.shadowNearPlane = .1f;
+        }
+
+        public static VolumeProfile FillProfile(VolumeProfile p)
+        {
+            var tone = p.Add<Tonemapping>(true); tone.mode.value = TonemappingMode.ACES;
+            var bloom = p.Add<Bloom>(true); bloom.threshold.value = 1.05f; bloom.intensity.value = .55f; bloom.scatter.value = .65f;
+            var col = p.Add<ColorAdjustments>(true); col.postExposure.value = .35f; col.contrast.value = 8; col.saturation.value = 10; col.colorFilter.value = Color.white; col.hueShift.value = 0;
+            var vig = p.Add<Vignette>(true); vig.intensity.value = .24f; vig.smoothness.value = .5f;
+            return p;
+        }
+
+        public static void EnsureVolume(Transform root)
+        {
+            if (UnityEngine.Object.FindFirstObjectByType<Volume>()) return;
+            var v = new GameObject("PostFX").AddComponent<Volume>();
+            v.transform.SetParent(root, false);
+            v.isGlobal = true;
+            v.sharedProfile = FillProfile(ScriptableObject.CreateInstance<VolumeProfile>());
+        }
+    }
+}
