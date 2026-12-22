@@ -14,7 +14,7 @@ namespace Noreut.EditorTools
     {
         const string Settings = "Assets/Noreut/Settings", Mats = "Assets/Noreut/Resources/Materials", ScenePath = "Assets/Noreut/Scenes/Main.unity";
 
-        [Serializable] class MatSpec { public string name, tex, normal; public float r, g, b, a, metallic, smoothness, bump, tiling, emission; }
+        [Serializable] class MatSpec { public string name, tex, normal; public float r, g, b, a, metallic, smoothness, bump, tiling, emission, cutoff; }
         [Serializable] class MatFile { public MatSpec[] items; }
 
         static ProjectSetup()
@@ -123,6 +123,12 @@ namespace Noreut.EditorTools
                     m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 }
                 if (s.a < 1) Transparent(m, false);
+                if (s.cutoff > 0) // 머리카락, 속눈썹
+                {
+                    m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", s.cutoff); m.SetFloat("_Cull", (float)CullMode.Off);
+                    m.EnableKeyword("_ALPHATEST_ON"); m.SetOverrideTag("RenderType", "TransparentCutout");
+                    m.renderQueue = (int)RenderQueue.AlphaTest;
+                }
                 EditorUtility.SetDirty(m);
             }
             var sky = GetMat("Sky", Shader.Find("Skybox/Panoramic"));
@@ -234,7 +240,8 @@ namespace Noreut.EditorTools
         {
             if (!Mine) return;
             var m = (ModelImporter)assetImporter;
-            m.animationType = ModelImporterAnimationType.None; m.importAnimation = false; m.importCameras = false; m.importLights = false;
+            bool person = Path.GetFileName(assetPath).StartsWith("person_");
+            m.animationType = person ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None; m.importAnimation = person; m.importCameras = false; m.importLights = false;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
         }

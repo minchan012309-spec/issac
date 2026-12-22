@@ -3,22 +3,20 @@ using UnityEngine;
 
 namespace Noreut
 {
+    /// <summary>실사 손님 한 명. 걸어와서 기다리다가, 기분에 따라 동작을 바꾸고 떠난다.</summary>
     public sealed class CustomerView : MonoBehaviour
     {
-        static readonly Color[] Coats = { C("d8674a"), C("3f6f8f"), C("e0b04a"), C("5b7f55"), C("8a5a83"), C("e9e2d2"), C("38404c"), C("c98a9a") };
-        static readonly Color[] Hairs = { C("2a1d18"), C("15120f"), C("5b3a26"), C("8a5b34"), C("6b6460") };
-        static readonly Color[] Skins = { C("f3c6a5"), C("ffdcc2"), C("dda57e"), C("b57a52"), C("8a5638") };
-        static readonly Color[] Scarves = { C("f4efe4"), C("e2583a"), C("ffbe28"), C("8fb4c4"), C("2b3640") };
+        static readonly string[] People = { "f02", "f05", "f07", "f09", "f14", "m02", "m05", "m07", "m10" };
+        static int last = -1;
+        const float WalkSpeed = 1.5f;
 
         public Order Order;
         public int Seat;
         Vector3 seat, exit;
-        float walk, joy;
+        float joy;
         bool leaving;
-        GameObject body;
-        int mood = -1;
-
-        static Color C(string hex) { ColorUtility.TryParseHtmlString("#" + hex, out var c); return c; }
+        Animation anim;
+        string playing;
 
         public static CustomerView Create(Transform root, Order order, int seatIndex)
         {
@@ -26,72 +24,64 @@ namespace Noreut
             v.transform.SetParent(root, false);
             v.Order = order; v.Seat = seatIndex;
             var r = new System.Random(order.CustomerSeed);
-            v.seat = new Vector3(-.86f + .43f * seatIndex, .12f, 1.47f + (seatIndex % 2) * .13f);
-            v.exit = new Vector3(r.Next(2) == 0 ? -3.4f : 3.4f, .12f, 2.7f);
+            v.seat = new Vector3(-.88f + .44f * seatIndex, 0, 1.45f + (seatIndex % 2) * .2f);
+            v.exit = new Vector3(r.Next(2) == 0 ? -3.2f : 3.2f, 0, 2.6f);
             v.transform.localPosition = v.exit;
-            v.body = Lib.Spawn("customer", v.transform);
-            float s = .84f + (float)r.NextDouble() * .1f;
-            v.transform.localScale = new Vector3(s, s, s);
-            int hair = r.Next(4); bool beanie = r.NextDouble() < .28, glasses = r.NextDouble() < .3;
-            foreach (var t in v.body.GetComponentsInChildren<Renderer>(true))
+            int who = r.Next(People.Length);
+            if (who == last) who = (who + 1) % People.Length; // 같은 사람이 연달아 오지 않게
+            last = who;
+            var body = Lib.Spawn("person_" + People[who], v.transform);
+            foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>()) s.updateWhenOffscreen = true;
+            v.anim = body.GetComponentInChildren<Animation>();
+            if (v.anim)
             {
-                string n = t.name;
-                if (n.StartsWith("Hair")) t.gameObject.SetActive(n == "Hair" + (beanie && hair >= 2 ? 0 : hair));
-                else if (n == "Beanie") t.gameObject.SetActive(beanie);
-                else if (n == "Glasses") t.gameObject.SetActive(glasses);
+                v.anim.playAutomatically = false;
+                v.anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                foreach (AnimationState st in v.anim) { st.wrapMode = WrapMode.Loop; st.time = (float)r.NextDouble() * st.length; }
             }
-            Lib.Tint(v.body, "Coat", Coats[r.Next(Coats.Length)]);
-            Lib.Tint(v.body, "Hair", Hairs[r.Next(Hairs.Length)]);
-            Lib.Tint(v.body, "Skin", Skins[r.Next(Skins.Length)]);
-            Lib.Tint(v.body, "Shirt", Scarves[r.Next(Scarves.Length)]);
-            if (beanie) Lib.Tint(v.body, "PlasticRed", Coats[r.Next(Coats.Length)]);
+            v.Play("walk");
             var box = v.gameObject.AddComponent<BoxCollider>();
-            box.center = new Vector3(0, 1.2f, 0); box.size = new Vector3(.5f, 1f, .45f);
+            box.center = new Vector3(0, 1.25f, 0); box.size = new Vector3(.46f, 1f, .4f);
             var target = v.gameObject.AddComponent<Target>();
             target.Kind = TargetKind.Customer; target.Label = "손님에게 건네기"; target.Index = order.Number;
-            v.SetMood(0);
             return v;
         }
 
-        void SetMood(int m)
+        /// <summary>FBX가 "Rig|idle"처럼 앞에 이름을 붙이므로 끝부분으로 찾는다.</summary>
+        void Play(string clip)
         {
-            if (m == mood) return;
-            mood = m;
-            foreach (var t in body.GetComponentsInChildren<Renderer>(true))
+            if (!anim || playing == clip) return;
+            foreach (AnimationState st in anim)
             {
-                string n = t.name;
-                if (n.StartsWith("Mouth")) t.gameObject.SetActive(n == (m == 0 ? "MouthSmile" : m == 1 ? "MouthFlat" : "MouthAngry"));
-                else if (n.StartsWith("Brow")) t.gameObject.SetActive(n == (m == 2 ? "BrowAngry" : "BrowCalm"));
+                if (st.name != clip && !st.name.EndsWith("|" + clip)) continue;
+                anim.CrossFade(st.name, playing == null ? 0 : .3f);
+                playing = clip;
+                return;
             }
         }
 
-        public void React(bool happy) { joy = happy ? 1 : 0; SetMood(happy ? 0 : 2); }
+        public void React(bool happy) => joy = happy ? 1.4f : 0;
 
         public void Leave(bool happy)
         {
             React(happy);
             leaving = true;
             Destroy(GetComponent<Collider>());
-            Destroy(gameObject, 5);
+            Destroy(gameObject, 6);
         }
 
         void Update()
         {
-            if (!leaving) SetMood(Order.PatienceRatio > .55f ? 0 : Order.PatienceRatio > .25f ? 1 : 2);
-            joy = Mathf.MoveTowards(joy, 0, Time.deltaTime * .9f);
-            bool celebrating = leaving && joy > .25f;
+            joy = Mathf.MoveTowards(joy, 0, Time.deltaTime);
+            bool celebrating = joy > 0;
             Vector3 goal = celebrating ? transform.localPosition : leaving ? exit : seat;
             Vector3 d = goal - transform.localPosition;
-            transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, Time.deltaTime * (leaving ? 1.6f : 2.2f));
+            transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, Time.deltaTime * WalkSpeed);
             bool moving = d.sqrMagnitude > .0004f;
-            walk += Time.deltaTime * (moving ? 11 : 2);
+            Play(moving ? "walk" : celebrating ? "cheer" : Order.PatienceRatio < .3f ? "angry" : "idle");
             // 모델 앞면은 -z라서 진행 방향의 반대로 돌린다.
-            var look = moving ? Quaternion.LookRotation(-d.normalized) : Quaternion.LookRotation(new Vector3(transform.localPosition.x * .55f, 0, 1.9f));
+            var look = Quaternion.LookRotation(moving ? -d.normalized : new Vector3(transform.localPosition.x * .5f, 0, 1.9f));
             transform.localRotation = Quaternion.Slerp(transform.localRotation, look, Ease.Damp(7));
-            float hop = Mathf.Abs(Mathf.Sin(joy * 14)) * .07f * joy;
-            float fidget = mood == 2 && !moving ? Mathf.Sin(Time.time * 17) * 1.3f : 0;
-            body.transform.localPosition = Vector3.up * ((moving ? Mathf.Abs(Mathf.Sin(walk)) * .035f : Mathf.Sin(walk) * .004f) + hop);
-            body.transform.localRotation = Quaternion.Euler(0, 0, (moving ? Mathf.Sin(walk) * 3 : 0) + fidget);
         }
     }
 }

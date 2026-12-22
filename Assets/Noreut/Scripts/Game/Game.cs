@@ -502,7 +502,7 @@ namespace Noreut
             if (Shift.Combo > 1) Sfx.Play("combo", .4f, 1 + Mathf.Min(Shift.Combo, 12) * .05f, 0);
             shake = good ? .35f : 0;
             customers.TryGetValue(o, out var c);
-            if (c) { stars.transform.position = c.transform.position + Vector3.up * 1.4f; if (good) stars.Emit(16); c.React(good); }
+            if (c) { stars.transform.position = c.transform.position + new Vector3(0, 1.45f, -.25f); if (good) stars.Emit(16); c.React(good); }
             if (!r.OrderComplete) return;
             hud.RemoveTicket(o, true);
             if (c) { c.Leave(good); customers.Remove(o); }

@@ -18,10 +18,11 @@ def make(m, over=None):
     uv = N.new("ShaderNodeUVMap"); mp = N.new("ShaderNodeMapping"); T.links.new(uv.outputs[0], mp.inputs[0]); mp.inputs["Scale"].default_value = (m["tiling"],) * 3; src = None
     tex = over or m["tex"]
     if tex:
-        t = N.new("ShaderNodeTexImage"); t.image = img(tex); T.links.new(mp.outputs[0], t.inputs[0]); x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1; T.links.new(t.outputs[0], x.inputs[6]); x.inputs[7].default_value = c; src = x.outputs[2]; T.links.new(src, p.inputs["Base Color"])
+        t = N.new("ShaderNodeTexImage"); t.image = img(tex); t0 = t; T.links.new(mp.outputs[0], t.inputs[0]); x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1; T.links.new(t.outputs[0], x.inputs[6]); x.inputs[7].default_value = c; src = x.outputs[2]; T.links.new(src, p.inputs["Base Color"])
     else: p.inputs["Base Color"].default_value = c
     if m["normal"]:
         t = N.new("ShaderNodeTexImage"); t.image = img(m["normal"] + "_n", False); T.links.new(mp.outputs[0], t.inputs[0]); n = N.new("ShaderNodeNormalMap"); n.inputs[0].default_value = m["bump"]; T.links.new(t.outputs[0], n.inputs[1]); T.links.new(n.outputs[0], p.inputs["Normal"])
+    if m.get("cutoff"): T.links.new(t0.outputs[1], p.inputs["Alpha"])
     if m["emission"]:
         p.inputs["Emission Strength"].default_value = m["emission"]; p.inputs["Emission Color"].default_value = c
         if src: T.links.new(src, p.inputs["Emission Color"])
@@ -46,8 +47,16 @@ if __name__ == "__main__":
     put("melt", X[0], G - .0015, .0); put("bread", X[0], G, .0, 3, over=st("Bread", 0, 3)); put("bread", X[1], G, .0, -4, over=st("Bread", 3, 2)); put("egg", X[2], G, .0, 6, over={"EggA": "eggcab_4"}); put("ham", X[3], G, .0, over=st("Ham", 3, 3))
     put("bacon", X[0], G, .23, over=st("Bacon", 3, 2)); put("bulgogi", X[1], G, .23, over=st("Bulgogi", 3, 3)); put("bread", X[2], G, .23, over=st("Bread", 5, 3)); put("egg", X[3], G, .23, 20, over={"EggA": "egg_0"})
     b = .926; put("bread", .70, b, 0, over=st("Bread", 3, 3)); put("egg", .70, b + .021, 0, 4, over={"EggA": "eggcab_4"}); put("cheese", .70, b + .034, 0, 5); put("sauce", .70, b + .038, 0); put("wrapped", .95, b, 0, -5, over=st("Bread", 3, 3))
-    HA = {"Hair0", "Hair1", "Hair2", "Hair3", "Beanie", "Glasses", "MouthSmile", "MouthFlat", "MouthAngry", "BrowCalm", "BrowAngry"}
-    for x, keep, y in ((-.5, {"Hair1", "MouthSmile", "BrowCalm"}, 6), (.05, {"Hair0", "Glasses", "MouthFlat", "BrowCalm"}, 0), (.6, {"Hair3", "MouthAngry", "BrowAngry"}, -8)): put("customer", x, 0.12, 1.5, y, hide=HA - keep)
+    def person(i, clip, x, z, yw, fr):
+        old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=RES + f"Models/person_{i}.fbx"); new = [o for o in bpy.data.objects if o not in old]; a = next(o for o in new if o.type == "ARMATURE"); act = [q for q in bpy.data.actions if "|" + clip in q.name][-1]
+        a.animation_data.action = act; a.animation_data.action_slot = act.slots[0]; e = bpy.data.objects.new("e", None); sc.collection.objects.link(e); e.location = V(x, 0, z); e.rotation_euler.z = -math.radians(yw); a.parent = e
+        for tr in act.layers[0].strips[0].channelbags[0].fcurves:
+            for kp in tr.keyframe_points: kp.co.x -= fr
+        for o in new:
+            if o.type == "MESH":
+                for sl in o.material_slots: sl.material = make(MJ[sl.material.name.split(".")[0]])
+    for q in (("m10", "idle", -.62, 1.5, 9, 40), ("f05", "angry", -.1, 1.55, 0, 60), ("m07", "idle", .36, 1.62, -4, 90), ("f14", "idle", .8, 1.45, -12, 30)): person(*q)
+    sc.frame_set(0)
     put("hand_grip", .27, 1.06, -.12, -24, pit=-18); put("hand_open", -.30, 1.03, -.13, 26, pit=-18, sx=-1); put("spatula", .22, 1.0, -.05, -24)
     def area(p, t, e, s, c):
         l = bpy.data.lights.new("a", "AREA"); l.energy = e; l.size = s; l.color = c; o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = V(*p); o.rotation_euler = (V(*t) - V(*p)).to_track_quat("-Z", "Y").to_euler()

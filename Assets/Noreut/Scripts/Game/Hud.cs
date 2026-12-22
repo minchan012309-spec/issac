@@ -11,7 +11,7 @@ namespace Noreut
     /// <summary>화면 UI 전부. 1920x1080 기준으로 코드에서 만든다.</summary>
     public sealed class Hud : MonoBehaviour
     {
-        public static readonly Color Cream = H("fff6de"), Navy = H("183a4a"), Yolk = H("ffbe28"), Red = H("e25834"), Green = H("5fae4b"), Ink = H("2b2a28"), Muted = H("8c8371");
+        public static readonly Color Cream = H("f7f5f0"), Navy = H("1d1c1b"), Yolk = H("f7c41c"), Red = H("be2018"), Green = H("3f9b46"), Ink = H("2b2a28"), Muted = H("8c8371");
         static Color H(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
         static Color A(Color c, float a) { c.a = a; return c; }
 
@@ -22,7 +22,7 @@ namespace Noreut
         sealed class Floating { public RectTransform T; public Text Text; public float Age, Life; public Vector2 From; }
 
         Game game;
-        Font display, body, black;
+        Font display, body, black, brush, receipt;
         Sprite round, disc, ring;
         RectTransform root, play, title, result, pause, book, tickets, cursorTip, banner;
         Text clock, day, money, views, combo, cursorText, toast, hint, bannerTitle, bannerSub, rec, hygieneText;
@@ -41,8 +41,8 @@ namespace Noreut
             if (!EventSystem.current) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             var h = go.AddComponent<Hud>();
             h.game = g; h.root = (RectTransform)go.transform;
-            h.display = Lib.Load<Font>("Fonts/BlackHanSans"); h.body = Lib.Load<Font>("Fonts/Pretendard-Bold"); h.black = Lib.Load<Font>("Fonts/Pretendard-Black");
-            h.round = Shape(64, 20, false); h.disc = Shape(128, 64, false); h.ring = Shape(128, 64, true);
+            h.display = Lib.Load<Font>("Fonts/NanumGothicExtraBold"); h.body = Lib.Load<Font>("Fonts/NanumGothicBold"); h.black = h.display; h.brush = Lib.Load<Font>("Fonts/YeonSung"); h.receipt = Lib.Load<Font>("Fonts/NanumGothicCodingBold");
+            h.round = Shape(32, 4, false); h.disc = Shape(128, 64, false); h.ring = Shape(128, 64, true);
             h.BuildPlay(); h.BuildPause();
             h.title = h.Panel(h.root, Color.clear); h.result = h.Panel(h.root, A(Navy, .93f)); h.book = h.Panel(h.root, A(Navy, .97f));
             h.title.gameObject.SetActive(false); h.result.gameObject.SetActive(false); h.book.gameObject.SetActive(false);
@@ -127,7 +127,7 @@ namespace Noreut
             var right = Box(play, TR, TR, new Vector2(-28, -28), new Vector2(286, 118), A(Navy, .88f));
             money = Label(right.transform, "", 42, Yolk, TR, TR, new Vector2(-20, -14), new Vector2(240, 46), TextAnchor.UpperRight, display);
             views = Label(right.transform, "", 24, Cream, TR, TR, new Vector2(-20, -70), new Vector2(240, 30), TextAnchor.UpperRight);
-            rec = Label(play, "<color=#e25834>●</color> REC", 24, Cream, TR, TR, new Vector2(-34, -158), new Vector2(160, 30), TextAnchor.UpperRight);
+            rec = Label(play, "<color=#e0443a>●</color> REC", 24, Cream, TR, TR, new Vector2(-34, -158), new Vector2(160, 30), TextAnchor.UpperRight);
             combo = Label(play, "", 74, Yolk, TR, TR, new Vector2(-40, -200), new Vector2(400, 90), TextAnchor.UpperRight, display); Outline(combo);
             tickets = Rect(play, TC, TC, new Vector2(0, -18), new Vector2(1300, 300), "Tickets");
 
@@ -164,17 +164,17 @@ namespace Noreut
                 lines.Add((l.Recipe.Name, string.Join("\n", rows)));
                 h += 42 + rows.Count * 26 + 6;
             }
-            var box = Box(tickets, TC, TC, new Vector2(700, 0), new Vector2(238, h + 14), Cream, true);
+            var box = Box(tickets, TC, TC, new Vector2(700, 0), new Vector2(238, h + 14), H("fdfdfb"), true);
             var t = new Ticket { Order = o, Root = box.rectTransform, Names = new Text[lines.Count] };
             var btn = box.gameObject.AddComponent<Button>(); btn.navigation = new Navigation { mode = Navigation.Mode.None }; btn.onClick.AddListener(() => game.ServeTo(o));
-            var head = Box(box.transform, TC, TC, Vector2.zero, new Vector2(238, 44), o.Delivery ? H("24b096") : Navy);
-            Label(head.transform, (o.Delivery ? "배달 " : "매장 ") + o.Number, 24, Cream, CC, CC, Vector2.zero, new Vector2(220, 40), TextAnchor.MiddleCenter, display);
+            var head = Box(box.transform, TC, TC, Vector2.zero, new Vector2(238, 44), o.Delivery ? H("1f62b5") : Navy);
+            Label(head.transform, (o.Delivery ? "[배달] " : "[매장] ") + o.Number, 24, Cream, CC, CC, Vector2.zero, new Vector2(220, 40), TextAnchor.MiddleCenter, receipt);
             float y = -52;
             for (int i = 0; i < lines.Count; i++)
             {
                 t.Names[i] = Label(box.transform, lines[i].name, 30, Ink, TL, TL, new Vector2(16, y), new Vector2(210, 36), TextAnchor.UpperLeft, display); y -= 40;
                 int rows = lines[i].detail.Count(ch => ch == '\n') + 1;
-                Label(box.transform, lines[i].detail, 20, H("5d564b"), TL, TL, new Vector2(16, y), new Vector2(210, rows * 26), TextAnchor.UpperLeft); y -= rows * 26 + 8;
+                Label(box.transform, lines[i].detail, 20, Ink, TL, TL, new Vector2(16, y), new Vector2(210, rows * 26), TextAnchor.UpperLeft, receipt); y -= rows * 26 + 8;
             }
             Box(box.transform, BC, BC, new Vector2(0, 10), new Vector2(210, 10), A(Ink, .14f));
             t.Bar = Box(box.transform, BL, BL, new Vector2(14, 10), new Vector2(210, 10), Green);
@@ -185,7 +185,7 @@ namespace Noreut
 
         public void Refresh(Shift s, string hintText)
         {
-            day.text = $"{s.Day}일차" + (s.Rush ? "  <color=#e25834>러시!</color>" : "");
+            day.text = $"{s.Day}일차" + (s.Rush ? "  <color=#e0443a>러시!</color>" : "");
             int sec = Mathf.CeilToInt(s.TimeLeft); clock.text = s.Closing ? "마감" : $"{sec / 60}:{sec % 60:00}";
             dayBar.rectTransform.sizeDelta = new Vector2(196 * Mathf.Clamp01(s.TimeLeft / s.Duration), 8);
             money.text = $"{s.Sales + s.Tips:n0}원";
@@ -291,8 +291,8 @@ namespace Noreut
             var c = game.Career;
             var shade = Box(title, CL, CL, new Vector2(90, 0), new Vector2(720, 800), A(Navy, .9f));
             var s = shade.transform;
-            Label(s, "노릇", 190, Yolk, TL, TL, new Vector2(54, -46), new Vector2(620, 200), TextAnchor.UpperLeft, display);
-            Label(s, "1인칭 토스트 알바", 58, Cream, TL, TL, new Vector2(60, -252), new Vector2(620, 70), TextAnchor.UpperLeft, display);
+            Label(s, "노릇토스트", 150, Yolk, TL, TL, new Vector2(54, -70), new Vector2(620, 170), TextAnchor.UpperLeft, brush);
+            Label(s, "1인칭 토스트 알바", 46, Cream, TL, TL, new Vector2(60, -252), new Vector2(620, 70), TextAnchor.UpperLeft, display);
             Label(s, $"{c.day}일차   ·   모은 돈 {c.money:n0}원\n누적 조회수 {Korean(c.views)}   ·   구독자 {Korean(c.Subscribers)}   ·   최고 {c.bestCombo}콤보", 25, A(Cream, .8f), TL, TL, new Vector2(60, -342), new Vector2(620, 80), TextAnchor.UpperLeft).lineSpacing = 1.25f;
             Btn(s, c.day > 1 ? $"{c.day}일차 출근" : "첫 출근", TL, TL, new Vector2(60, -450), new Vector2(600, 96), Yolk, Navy, game.StartDay, 48);
             Btn(s, "조작법과 레시피", TL, TL, new Vector2(60, -562), new Vector2(600, 72), Cream, Navy, () => ShowBook(ShowTitle), 32);

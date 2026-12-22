@@ -241,7 +241,7 @@ def shaker():
 def paperstack():
     r = random.Random(3)
     for i in range(12): quadbox = box((.24, .0014, .24), (r.uniform(-.003, .003), .001 + i * .0015, r.uniform(-.003, .003)), "Paper", bev=.0003, seg=1, rot=(0, r.uniform(-2.5, 2.5), 0), uv=3.4)
-def glovebox(): box((.23, .085, .125), (0, .0425, 0), "PlasticWhite", .004); quad(.21, .072, (0, .043, -.0632), "LabelGloves"); quad(.2, .1, (0, .0856, 0), "LabelGloves", "up"); lathe([(.03, .0), (.024, .002), (0, .002)], (0, .086, 0), "PlasticBlack"); shreds(9, .018, ["Glove"], .088, .012, L=(.03, .05), w=.008, seed=2)
+def glovebox(): box((.23, .085, .125), (0, .0425, 0), "PlasticWhite", .004); quad(.21, .072, (0, .043, -.0632), "LabelGloves"); lathe([(.03, .0), (.024, .002), (0, .002)], (0, .086, 0), "PlasticBlack"); shreds(9, .018, ["Glove"], .088, .012, L=(.03, .05), w=.008, seed=2)
 def trash(): lathe([(0, 0), (.1, 0), (.105, .01), (.125, .32), (.13, .325), (.13, .335), (.12, .335), (.1, .03), (0, .03)], (0, 0, 0), "PlasticBlack"); lathe([(.126, .3), (.134, .335), (.128, .345), (.118, .33)], (0, 0, 0), "PlasticYolk")
 def tablet(): box((.2, .25, .012), (0, .15, 0), "PlasticBlack", .006, rot=(-14, 0, 0)); quad(.184, .232, (0, .15 - .0015, -.0068), "Tablet", rot=(-14, 0, 0)); box((.12, .012, .11), (0, .006, .03), "Steel", .004); box((.03, .12, .012), (0, .07, .035), "Steel", .003, rot=(18, 0, 0))
 def printer(): box((.13, .1, .15), (0, .05, 0), "PlasticBlack", .012); box((.09, .004, .03), (0, .1005, -.03), "SteelDark", .001); quad(.076, .09, (0, .142, -.03), "PaperPlain", rot=(12, 0, 0)); box((.02, .006, .008), (.045, .08, -.076), "PlasticYolk", .002)
@@ -290,36 +290,11 @@ def hand(pose):
         lathe([(.036, -.235), (.0385, -.232), (.0385, -.224), (.035, -.22)], (-.003, -.005, 0), "Glove", rot=(0, 0, 0)) if 0 else None
         sdf([("c", (-.012, -.022, -.62), (-.003, -.005, -.225), .062, .046)], (-.1, -.12, -.68), (.09, .08, -.16), .005, .01, "Sleeve", "Sleeve", cut=lambda X, Y, Z: Z + .19 + .003 * np.sin(np.arctan2(Y, X) * 7))
     return f
-def customer():
-    """child 이름으로 머리 모양·표정을 켜고 끈다. 원점은 발, 얼굴은 -z."""
-    P = [("c", (0, .82, 0), (0, 1.16, 0), .185, .15), ("c", (-.13, 1.2, 0), (.13, 1.2, 0), .075, .075)]
-    for s in (-1, 1): P += [("c", (s * .18, 1.19, 0), (s * .25, .95, -.02), .066, .056), ("c", (s * .25, .95, -.02), (s * .19, .82, -.17), .055, .045)]
-    sdf(P, (-.4, .55, -.32), (.4, 1.4, .28), .011, .04, "Coat", "Coat")
-    for s in (-1, 1): ball((s * .185, .815, -.2), (.04, .038, .045), "Skin", "Skin"); cyl(.075, .75, (s * .085, 0, 0), "Pants", bev=.02, name="Pants"); ball((s * .085, .04, -.04), (.075, .05, .12), "PlasticBlack", "Shoes")
-    tube([(.125 * math.sin(a), 1.285 + .012 * math.sin(a * 3), .115 * math.cos(a)) for a in np.linspace(0, 6.283, 40)], .043, "Shirt", n=14, name="Scarf", closed_caps=False); box((.075, .2, .035), (.07, 1.17, -.165), "Shirt", .015, name="Scarf", rot=(6, 0, 6))
-    for y in (.92, 1.02, 1.1): ball((0, y, -.178 + (y - .92) * .12), (.014, .014, .007), "PlasticWhite", "Button", n=12)
-    H = 1.475
-    sdf([("e", (0, H, 0), (.158, .168, .152)), ("e", (0, H - .06, -.02), (.135, .105, .13)), ("e", (0, H - .018, -.152), (.018, .015, .02)), ("e", (-.155, H - .02, .005), (.022, .035, .022)), ("e", (.155, H - .02, .005), (.022, .035, .022)), ("c", (0, 1.25, 0), (0, 1.35, 0), .055, .06)], (-.21, 1.2, -.21), (.21, 1.68, .2), .0055, .022, "Skin", "Skin")
-    for s in (-1, 1):
-        ball((s * .057, H + .004, -.1445), (.0175, .024, .0095), "Eye", "Eye"); ball((s * .057 - .006, H + .013, -.1535), (.0055, .0065, .003), "EyeShine", "Eye", n=12); ball((s * .092, H - .044, -.123), (.022, .013, .008), "Cheek", "Cheek")
-        for nm, a, b in (("BrowCalm", .052, .052), ("BrowAngry", .036, .062)): tube([(s * .035, H + a, -.149), (s * .058, H + (a + b) / 2 + .004, -.146), (s * .08, H + b, -.137)], [.0035, .0048, .0028], "Hair", name=nm)
-    c = lambda pts, nm: tube(pts, .0038, "Mouth", name=nm)
-    c([(x, H - .068 + 16 * x * x, -.1505 + x * x * 5) for x in np.linspace(-.028, .028, 11)], "MouthSmile"); c([(x, H - .062, -.151 + x * x * 5) for x in np.linspace(-.018, .018, 7)], "MouthFlat"); c([(x, H - .054 - 18 * x * x, -.151 + x * x * 5) for x in np.linspace(-.025, .025, 11)], "MouthAngry")
-    face = lambda X, Y, Z, h=.045, w=.115: -np.maximum(np.maximum(np.abs(X) - w - np.maximum(0, H - Y) * .15, Z + .055), Y - (H + h + .02 * np.sin(X * 45)))
-    lo, hi = (-.26, 1.1, -.24), (.26, 1.82, .27); cap = ("e", (0, H + .02, .012), (.182, .186, .176))
-    sdf([cap], lo, hi, .0065, .02, "Hair", "Hair0", cut=lambda X, Y, Z: np.maximum(face(X, Y, Z), (H - .07) - Y))
-    sdf([cap, ("c", (-.13, H, .04), (-.15, H - .2, .03), .07, .05), ("c", (.13, H, .04), (.15, H - .2, .03), .07, .05), ("c", (0, H, .09), (0, H - .2, .09), .12, .1)], lo, hi, .0065, .03, "Hair", "Hair1", cut=lambda X, Y, Z: face(X, Y, Z, .03, .12))
-    sdf([cap, ("e", (0, H + .235, .05), (.075, .07, .075))], lo, hi, .0065, .015, "Hair", "Hair2", cut=lambda X, Y, Z: np.maximum(face(X, Y, Z, .07), (H - .06) - Y))
-    r = random.Random(6); sdf([cap] + [("e", (.16 * math.sin(a) * math.cos(b), H + .05 + .15 * math.sin(b), .02 + .15 * math.cos(a) * math.cos(b)), (.058,) * 3) for a, b in [(r.uniform(0, 6.28), r.uniform(-.4, 1.5)) for _ in range(46)]], lo, hi, .0065, .012, "Hair", "Hair3", cut=lambda X, Y, Z: np.maximum(face(X, Y, Z, .05), (H - .09) - Y))
-    sdf([("e", (0, H + .035, .01), (.19, .185, .185))], lo, hi, .0065, .02, "PlasticRed", "Beanie", cut=lambda X, Y, Z: (H + .062) - Y); tube([(.186 * math.sin(a), H + .066, .01 + .182 * math.cos(a)) for a in np.linspace(0, 6.283, 48)], .021, "PlasticRed", n=12, name="Beanie", closed_caps=False); ball((0, H + .235, .01), .042, "PlasticWhite", "Beanie")
-    for s in (-1, 1): tube([(s * .057 + .034 * math.cos(a), H + .003 + .032 * math.sin(a), -.163) for a in np.linspace(0, 6.283, 28)], .0032, "PlasticBlack", name="Glasses", closed_caps=False); tube([(s * .09, H + .006, -.162), (s * .15, H + .01, -.09), (s * .16, H + .01, .0)], .0028, "PlasticBlack", name="Glasses")
-    tube([(-.023, H + .006, -.164), (0, H + .01, -.167), (.023, H + .006, -.164)], .0028, "PlasticBlack", name="Glasses")
-
-GROUPED = {"customer"}
+GROUPED = set()
 M = dict(bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
     griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=fill_cabbage, fill_corn=fill_corn, fill_pickle=fill_pickle, fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=fill_bacon, fill_bulgogi=fill_bulgogi,
     breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"),
-    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, street=street, plant=plant, napkin=napkin, hand_open=hand("open"), hand_grip=hand("grip"), customer=customer)
+    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, street=street, plant=plant, napkin=napkin, hand_open=hand("open"), hand_grip=hand("grip"))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); tot = 0

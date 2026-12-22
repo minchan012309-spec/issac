@@ -12,7 +12,8 @@
    "smoothness": 0.12,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "BreadB",
@@ -26,7 +27,8 @@
    "smoothness": 0.12,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Crust",
@@ -40,7 +42,8 @@
    "smoothness": 0.25,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "EggA",
@@ -54,7 +57,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "EggB",
@@ -68,7 +72,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "HamA",
@@ -82,7 +87,8 @@
    "smoothness": 0.5,
    "bump": 0.4,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "HamB",
@@ -96,7 +102,8 @@
    "smoothness": 0.5,
    "bump": 0.4,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "BaconA",
@@ -110,7 +117,8 @@
    "smoothness": 0.6,
    "bump": 1,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "BaconB",
@@ -124,7 +132,8 @@
    "smoothness": 0.6,
    "bump": 1,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "BulgogiA",
@@ -138,7 +147,8 @@
    "smoothness": 0.55,
    "bump": 1,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "BulgogiB",
@@ -152,7 +162,8 @@
    "smoothness": 0.55,
    "bump": 1,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "HamRim",
@@ -166,7 +177,8 @@
    "smoothness": 0.45,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Cabbage",
@@ -180,7 +192,8 @@
    "smoothness": 0.35,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Cheese",
@@ -194,7 +207,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Pickle",
@@ -208,7 +222,8 @@
    "smoothness": 0.65,
    "bump": 0.5,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Corn",
@@ -222,7 +237,8 @@
    "smoothness": 0.6,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SauceSweet",
@@ -236,7 +252,8 @@
    "smoothness": 0.85,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SauceKetchup",
@@ -250,7 +267,8 @@
    "smoothness": 0.85,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SauceMayo",
@@ -264,7 +282,8 @@
    "smoothness": 0.75,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SauceSpicy",
@@ -278,7 +297,8 @@
    "smoothness": 0.85,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SugarGrain",
@@ -292,7 +312,8 @@
    "smoothness": 0.6,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Butter",
@@ -306,7 +327,8 @@
    "smoothness": 0.65,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "ButterMelt",
@@ -320,7 +342,8 @@
    "smoothness": 0.95,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Steel",
@@ -334,7 +357,8 @@
    "smoothness": 0.68,
    "bump": 0.6,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "SteelDark",
@@ -348,7 +372,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Griddle",
@@ -362,7 +387,8 @@
    "smoothness": 0.62,
    "bump": 0.5,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Wood",
@@ -376,7 +402,8 @@
    "smoothness": 0.42,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "WoodDark",
@@ -390,7 +417,8 @@
    "smoothness": 0.42,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Tile",
@@ -404,7 +432,8 @@
    "smoothness": 0.82,
    "bump": 1.0,
    "tiling": 2,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Floor",
@@ -418,7 +447,8 @@
    "smoothness": 0.6,
    "bump": 1.0,
    "tiling": 2,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Wall",
@@ -432,7 +462,8 @@
    "smoothness": 0.1,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "WallNavy",
@@ -446,7 +477,8 @@
    "smoothness": 0.2,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "PlasticWhite",
@@ -460,7 +492,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "PlasticBlack",
@@ -474,13 +507,14 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "PlasticRed",
-   "r": 0.8392,
-   "g": 0.2902,
-   "b": 0.1725,
+   "r": 0.702,
+   "g": 0.1529,
+   "b": 0.1098,
    "a": 1.0,
    "tex": "",
    "normal": "",
@@ -488,7 +522,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "PlasticYolk",
@@ -502,7 +537,8 @@
    "smoothness": 0.55,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Rubber",
@@ -516,7 +552,8 @@
    "smoothness": 0.25,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Paper",
@@ -530,7 +567,8 @@
    "smoothness": 0.22,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "PaperPlain",
@@ -544,7 +582,8 @@
    "smoothness": 0.12,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Cardboard",
@@ -558,7 +597,8 @@
    "smoothness": 0.08,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Glass",
@@ -572,7 +612,8 @@
    "smoothness": 0.95,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Sign",
@@ -586,7 +627,8 @@
    "smoothness": 0.4,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.5
+   "emission": 0.5,
+   "cutoff": 0.0
   },
   {
    "name": "Menu",
@@ -600,7 +642,8 @@
    "smoothness": 0.3,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.45
+   "emission": 0.45,
+   "cutoff": 0.0
   },
   {
    "name": "Tablet",
@@ -614,7 +657,8 @@
    "smoothness": 0.85,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.9
+   "emission": 0.9,
+   "cutoff": 0.0
   },
   {
    "name": "Lamp",
@@ -628,7 +672,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 4.0
+   "emission": 4.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelSweet",
@@ -642,7 +687,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelKetchup",
@@ -656,7 +702,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelMayo",
@@ -670,7 +717,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelSpicy",
@@ -684,7 +732,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelSugar",
@@ -698,7 +747,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelButter",
@@ -712,7 +762,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "LabelGloves",
@@ -726,7 +777,8 @@
    "smoothness": 0.5,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Egg Shell",
@@ -740,7 +792,8 @@
    "smoothness": 0.35,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Glove",
@@ -754,7 +807,8 @@
    "smoothness": 0.62,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Sleeve",
@@ -768,133 +822,413 @@
    "smoothness": 0.1,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
-   "name": "Skin",
-   "r": 0.9529,
-   "g": 0.7765,
-   "b": 0.6471,
-   "a": 1.0,
-   "tex": "",
-   "normal": "",
-   "metallic": 0.0,
-   "smoothness": 0.35,
-   "bump": 1.0,
-   "tiling": 1.0,
-   "emission": 0.0
-  },
-  {
-   "name": "Hair",
-   "r": 0.1647,
-   "g": 0.1137,
-   "b": 0.0941,
-   "a": 1.0,
-   "tex": "",
-   "normal": "",
-   "metallic": 0.0,
-   "smoothness": 0.5,
-   "bump": 1.0,
-   "tiling": 1.0,
-   "emission": 0.0
-  },
-  {
-   "name": "Coat",
-   "r": 0.8471,
-   "g": 0.4039,
-   "b": 0.2902,
-   "a": 1.0,
-   "tex": "",
-   "normal": "ph_teddy",
-   "metallic": 0.0,
-   "smoothness": 0.08,
-   "bump": 1.0,
-   "tiling": 1.2,
-   "emission": 0.0
-  },
-  {
-   "name": "Shirt",
-   "r": 0.9569,
-   "g": 0.9373,
-   "b": 0.8941,
-   "a": 1.0,
-   "tex": "",
-   "normal": "ph_teddy",
-   "metallic": 0.0,
-   "smoothness": 0.08,
-   "bump": 1.0,
-   "tiling": 1.5,
-   "emission": 0.0
-  },
-  {
-   "name": "Pants",
-   "r": 0.2,
-   "g": 0.2549,
-   "b": 0.3529,
-   "a": 1.0,
-   "tex": "",
-   "normal": "",
-   "metallic": 0.0,
-   "smoothness": 0.12,
-   "bump": 1.0,
-   "tiling": 1.0,
-   "emission": 0.0
-  },
-  {
-   "name": "Eye",
-   "r": 0.0902,
-   "g": 0.0706,
-   "b": 0.0588,
-   "a": 1.0,
-   "tex": "",
-   "normal": "",
-   "metallic": 0.0,
-   "smoothness": 0.95,
-   "bump": 1.0,
-   "tiling": 1.0,
-   "emission": 0.0
-  },
-  {
-   "name": "EyeShine",
+   "name": "p_f02_body",
    "r": 1.0,
    "g": 1.0,
    "b": 1.0,
    "a": 1.0,
-   "tex": "",
-   "normal": "",
+   "tex": "p_f02_body",
+   "normal": "p_f02_body",
    "metallic": 0.0,
-   "smoothness": 0.9,
+   "smoothness": 0.18,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 1.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
-   "name": "Cheek",
-   "r": 0.9412,
-   "g": 0.5843,
-   "b": 0.5412,
+   "name": "p_f02_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
    "a": 1.0,
-   "tex": "",
+   "tex": "p_f02_head",
+   "normal": "p_f02_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f02_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f02_opacity",
    "normal": "",
    "metallic": 0.0,
    "smoothness": 0.3,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.35
   },
   {
-   "name": "Mouth",
-   "r": 0.4863,
-   "g": 0.1843,
-   "b": 0.1725,
+   "name": "p_f05_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
    "a": 1.0,
-   "tex": "",
-   "normal": "",
+   "tex": "p_f05_body",
+   "normal": "p_f05_body",
    "metallic": 0.0,
-   "smoothness": 0.4,
+   "smoothness": 0.18,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f05_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f05_head",
+   "normal": "p_f05_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f05_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f05_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_f07_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f07_body",
+   "normal": "p_f07_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f07_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f07_head",
+   "normal": "p_f07_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f07_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f07_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_f09_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f09_body",
+   "normal": "p_f09_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f09_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f09_head",
+   "normal": "p_f09_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f09_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f09_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_f14_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f14_body",
+   "normal": "p_f14_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f14_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f14_head",
+   "normal": "p_f14_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_f14_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_f14_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_m02_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m02_body",
+   "normal": "p_m02_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m02_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m02_head",
+   "normal": "p_m02_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m02_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m02_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_m05_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m05_body",
+   "normal": "p_m05_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m05_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m05_head",
+   "normal": "p_m05_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m05_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m05_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_m07_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m07_body",
+   "normal": "p_m07_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m07_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m07_head",
+   "normal": "p_m07_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m07_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m07_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
+  },
+  {
+   "name": "p_m10_body",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m10_body",
+   "normal": "p_m10_body",
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m10_head",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m10_head",
+   "normal": "p_m10_head",
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.0
+  },
+  {
+   "name": "p_m10_opacity",
+   "r": 1.0,
+   "g": 1.0,
+   "b": 1.0,
+   "a": 1.0,
+   "tex": "p_m10_opacity",
+   "normal": "",
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "bump": 1.0,
+   "tiling": 1.0,
+   "emission": 0.0,
+   "cutoff": 0.35
   },
   {
    "name": "Leaf",
@@ -908,7 +1242,8 @@
    "smoothness": 0.4,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Brick",
@@ -922,7 +1257,8 @@
    "smoothness": 0.15,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Terracotta",
@@ -936,7 +1272,8 @@
    "smoothness": 0.2,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Night",
@@ -950,7 +1287,8 @@
    "smoothness": 0.3,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 0.0
+   "emission": 0.0,
+   "cutoff": 0.0
   },
   {
    "name": "Window",
@@ -964,7 +1302,8 @@
    "smoothness": 0.4,
    "bump": 1.0,
    "tiling": 1.0,
-   "emission": 1.6
+   "emission": 1.6,
+   "cutoff": 0.0
   }
  ]
 }

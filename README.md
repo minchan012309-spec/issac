@@ -38,8 +38,12 @@
 
 ## 폰트
 
-Black Han Sans와 Pretendard, 둘 다 SIL Open Font License 1.1입니다.
+연성(간판), 나눔고딕(본문), 나눔고딕코딩(주문서), 나눔펜(소스통). 모두 SIL Open Font License 1.1입니다.
 
 ## 외부 에셋
 
-[Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, cobblestone_street_night. 나머지 모델, 텍스처, 소리는 `Tools`의 스크립트로 직접 만들었습니다.
+[Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, cobblestone_street_night. 
+
+손님: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, `Resources/Models/Rocketbox-LICENSE.md`). `Tools/Blender/people.py`로 변환했습니다.
+
+나머지 모델, 텍스처, 소리는 `Tools`의 스크립트로 직접 만들었습니다.
