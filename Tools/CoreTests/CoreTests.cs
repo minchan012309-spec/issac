@@ -174,7 +174,7 @@ static class CoreTests
                     var who = s.Orders[0]; Pour(s, who); if (line != null) s.Serve(who, Make(line)); left = -1;
                 }
                 Check(s.Cleared && s.Lost == 0, $"쉬움 {d + 1}일차 클리어: {s.Guests}/{s.Goal}, {total:0}초");
-                Check(most == 1, "쉬움은 손님이 한 명씩만 온다");
+                Check(most == 1 && s.Goal == 4, "쉬움은 손님이 한 명씩만 오고 목표는 4명");
                 slowest = Math.Max(slowest, total);
                 s.Settle();
             }

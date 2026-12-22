@@ -146,7 +146,7 @@ namespace Noreut.Core
             Day = career.day;
             Level = level;
             Duration = MaxSeconds;
-            Goal = 6 + (Hard ? Math.Min(2, Day / 5) : 0);
+            Goal = Easy ? 4 : 6 + (Hard ? Math.Min(2, Day / 5) : 0);
             rng = new Random(seed);
             menu = Recipe.Unlocked(Day).Where(r => !Easy || r.Fillings.Length <= 4).ToList();
             Event = Calendar.Event(Day);
