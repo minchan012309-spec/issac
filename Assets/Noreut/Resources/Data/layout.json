@@ -10,15 +10,6 @@
    "scale": 1
   },
   {
-   "name": "Street",
-   "model": "street",
-   "x": 0,
-   "y": 0,
-   "z": 2.2,
-   "yaw": 0,
-   "scale": 1
-  },
-  {
    "name": "Counter",
    "model": "counter",
    "x": 0,

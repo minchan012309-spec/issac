@@ -125,6 +125,10 @@ namespace Noreut.EditorTools
                 if (s.a < 1) Transparent(m, false);
                 EditorUtility.SetDirty(m);
             }
+            var sky = GetMat("Sky", Shader.Find("Skybox/Panoramic"));
+            sky.SetTexture("_MainTex", Tex("sky")); sky.SetFloat("_Rotation", 61); sky.SetFloat("_Exposure", .5f);
+            sky.SetFloat("_Mapping", 1); sky.SetFloat("_ImageType", 0); sky.DisableKeyword("_MAPPING_6_FRAMES_LAYOUT");
+            EditorUtility.SetDirty(sky);
             var unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             foreach (var (name, tex, add) in new[] { ("FxSmoke", "smoke", false), ("FxGlow", "glow", true), ("FxCrumb", "glow", false) })
             {
@@ -143,7 +147,17 @@ namespace Noreut.EditorTools
             return m;
         }
 
-        static Texture2D Tex(string n) => string.IsNullOrEmpty(n) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Noreut/Resources/Textures/{n}.png");
+        static Texture2D Tex(string n) 
+        {
+            if (string.IsNullOrEmpty(n)) return null;
+            foreach (var ext in new[] { "png", "jpg", "hdr" })
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Noreut/Resources/Textures/{n}.{ext}");
+                if (t) return t;
+            }
+            Debug.LogWarning("[노릇] 텍스처 없음: " + n);
+            return null;
+        }
         static void Key(Material m, string k, bool on) { if (on) m.EnableKeyword(k); else m.DisableKeyword(k); }
 
         static void Transparent(Material m, bool additive)
@@ -211,7 +225,7 @@ namespace Noreut.EditorTools
             var t = (TextureImporter)assetImporter;
             string n = Path.GetFileNameWithoutExtension(assetPath);
             if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap;
-            t.anisoLevel = 8; t.mipmapEnabled = true; t.maxTextureSize = 2048;
+            t.anisoLevel = 8; t.mipmapEnabled = n != "sky"; t.maxTextureSize = 2048;
             t.alphaIsTransparency = n == "smoke" || n == "glow";
             t.textureCompression = TextureImporterCompression.CompressedHQ;
         }

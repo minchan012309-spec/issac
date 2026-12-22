@@ -7,7 +7,7 @@ pitch, yaw, spp, W, H = [a if a is not None else d for a, d in zip(A, (47, 0, 40
 RES = R + "/Assets/Noreut/Resources/"; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 V = lambda x, y, z: Vector((-x, -z, y)); mats = {}
 def img(n, col=True):
-    i = bpy.data.images.load(RES + f"Textures/{n}.png", check_existing=True)
+    p = RES + f"Textures/{n}."; i = bpy.data.images.load(p + ("png" if os.path.exists(p + "png") else "jpg"), check_existing=True)
     if not col: i.colorspace_settings.name = "Non-Color"
     return i
 def make(m, over=None):
@@ -52,7 +52,7 @@ if __name__ == "__main__":
     def area(p, t, e, s, c):
         l = bpy.data.lights.new("a", "AREA"); l.energy = e; l.size = s; l.color = c; o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = V(*p); o.rotation_euler = (V(*t) - V(*p)).to_track_quat("-Z", "Y").to_euler()
     area((-.7, 2.7, -.4), (0, .9, .2), 34, .9, (1, .86, .68)); area((1.0, 2.6, .5), (.2, .9, .1), 20, .5, (1, .93, .84)); area((0, 2.4, 1.3), (0, 1.3, 1.6), 14, .8, (1, .85, .65)); area((0, 6, 3.5), (0, 1, 6), 260, 5, (.55, .68, 1))
-    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.24, .32, .5, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .55
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; q = w.node_tree; en = q.nodes.new("ShaderNodeTexEnvironment"); en.image = bpy.data.images.load(RES + "Textures/sky.hdr"); mp = q.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value[2] = math.radians(118.8); tc = q.nodes.new("ShaderNodeTexCoord"); q.links.new(tc.outputs["Generated"], mp.inputs[0]); q.links.new(mp.outputs[0], en.inputs[0]); q.links.new(en.outputs[0], q.nodes["Background"].inputs[0]); q.nodes["Background"].inputs[1].default_value = .42
     c = bpy.data.cameras.new("c"); c.sensor_fit = "VERTICAL"; c.angle = math.radians(60); c.clip_start = .02; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o; e = (0, 1.56, -.47); a, y = math.radians(pitch), math.radians(yaw)
     o.location = V(*e); o.rotation_euler = V(math.sin(y) * math.cos(a), -math.sin(a), math.cos(y) * math.cos(a)).to_track_quat("-Z", "Y").to_euler()
     sc.render.engine = "CYCLES"; sc.cycles.samples = int(spp); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.resolution_x = int(W); sc.render.resolution_y = int(H); sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .5; sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)

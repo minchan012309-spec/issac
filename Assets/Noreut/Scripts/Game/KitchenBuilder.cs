@@ -95,10 +95,7 @@ namespace Noreut
             RenderSettings.ambientSkyColor = new Color(.42f, .44f, .52f);
             RenderSettings.ambientEquatorColor = new Color(.40f, .34f, .29f);
             RenderSettings.ambientGroundColor = new Color(.20f, .15f, .12f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(.16f, .21f, .34f);
-            RenderSettings.fogStartDistance = 6; RenderSettings.fogEndDistance = 26;
+            RenderSettings.skybox = Lib.Mat("Sky");
 
             Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .86f, .68f), 26, 85, true);
             Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .93f, .84f), 13, 80, true);
@@ -117,8 +114,7 @@ namespace Noreut
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
-            probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
-            probe.backgroundColor = new Color(.16f, .21f, .34f);
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
         }
 
         static void Spot(Transform root, string name, Vector3 pos, Vector3 at, Color c, float intensity, float angle, bool shadows)

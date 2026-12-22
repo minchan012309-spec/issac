@@ -70,8 +70,7 @@ namespace Noreut
         {
             c.fieldOfView = 60; c.nearClipPlane = .02f; c.farClipPlane = 40;
             c.allowHDR = true;
-            c.clearFlags = CameraClearFlags.SolidColor;
-            c.backgroundColor = new Color(.10f, .14f, .25f);
+            c.clearFlags = CameraClearFlags.Skybox;
             c.transform.SetPositionAndRotation(Eye, Quaternion.Euler(47, 0, 0));
             var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(c);
             data.renderPostProcessing = true;

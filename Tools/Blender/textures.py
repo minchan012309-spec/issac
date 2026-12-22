@@ -112,11 +112,9 @@ gc = mix(np.array([.30, .285, .27]), np.array([.17, .14, .115]), step(.35, .85, 
 u = np.linspace(0, 1, M, endpoint=False); planks = 6; X, Y = np.meshgrid(u, u); pid = (Y * planks).astype(int); off = np.array([.1, .55, .3, .8, .45, .95])[pid]
 warp = noise(M, 60); ring = np.sin((Y * planks * 5 + off * 40 + (warp - .5) * 9) * 2.2); fib = gaussian_filter(rng.standard_normal((M, M)), (.8, 28), mode="wrap") * 3
 wd = mix(hexc("b98049"), hexc("d9a46a"), np.clip(.5 + ring * .28 + fib * .35, 0, 1)) * (0.86 + .22 * off)[..., None]; fy = (Y * planks) % 1; seam = 1 - step(0, .02, np.minimum(fy, 1 - fy)); wd = mix(wd, hexc("4c2d14"), seam * .85)
-save("wood", wd); normal("wood", ring * .06 + fib * .12 - seam * .7, 3)
 tx, ty = (X * 8) % 1, (Y * 8) % 1; dm = np.minimum(np.minimum(tx, 1 - tx), np.minimum(ty, 1 - ty)); tl = step(.02, .06, dm); jit = rng.uniform(-1, 1, (8, 8))[(Y * 8).astype(int) % 8, (X * 8).astype(int) % 8]
 save("tile", mix(hexc("a9a294"), np.array([.95, .93, .87]), tl) * (1 + jit * .025)[..., None]); normal("tile", tl * .6 + noise(M, 40) * .3 * tl, 4)
 fl = fbm(M, [6, 2]); ft = step(.006, .02, np.minimum(np.minimum((X * 3) % 1, 1 - (X * 3) % 1), np.minimum((Y * 3) % 1, 1 - (Y * 3) % 1)))
-save("floor", mix(hexc("5b5148"), mix(hexc("8f8374"), hexc("a89a88"), fl), ft))
 
 # ---------- 인쇄물 (자체 브랜드 '노릇') ----------
 def font(f, s): return ImageFont.truetype(os.path.join(FONT, f), s)
@@ -162,13 +160,13 @@ mat("Cabbage", tex="cabbage", nrm="cabbage", smooth=.35); mat("Cheese", tex="che
 mat("SauceSweet", "8fae3c", smooth=.85); mat("SauceKetchup", "c21f12", smooth=.85); mat("SauceMayo", "fff1cf", smooth=.75); mat("SauceSpicy", "96170c", smooth=.85); mat("SugarGrain", "ffffff", smooth=.6)
 mat("Butter", "ffdc6b", smooth=.65); mat("ButterMelt", "ffd65a", smooth=.95, alpha=.55)
 mat("Steel", tex="steel", nrm="steel", metal=1, smooth=.68, bump=.6); mat("SteelDark", "565b5e", tex="steel", metal=1, smooth=.5); mat("Griddle", tex="griddle", nrm="steel", metal=.65, smooth=.62, bump=.5)
-mat("Wood", tex="wood", nrm="wood", smooth=.38); mat("WoodDark", "8a6248", tex="wood", nrm="wood", smooth=.42); mat("Tile", tex="tile", nrm="tile", smooth=.82, tile=2); mat("Floor", tex="floor", smooth=.5, tile=3); mat("Wall", "f2e4c6", smooth=.1); mat("WallNavy", "1c4354", smooth=.2)
+mat("Wood", tex="ph_oak", nrm="ph_oak", smooth=.42); mat("WoodDark", "a87450", tex="ph_walnut", nrm="ph_walnut", smooth=.42); mat("Tile", tex="tile", nrm="tile", smooth=.82, tile=2); mat("Floor", tex="ph_floor", nrm="ph_floor", smooth=.6, tile=2); mat("Wall", "f2e4c6", smooth=.1); mat("WallNavy", "1c4354", smooth=.2)
 mat("PlasticWhite", "f3f1ea", smooth=.55); mat("PlasticBlack", "1c1e20", smooth=.5); mat("PlasticRed", "d64a2c", smooth=.55); mat("PlasticYolk", "ffb92e", smooth=.55); mat("Rubber", "26282a", smooth=.25)
 mat("Paper", tex="paper", smooth=.22); mat("PaperPlain", "fbf5e6", smooth=.12); mat("Cardboard", "b98d5c", smooth=.08); mat("Glass", "cfe6ea", smooth=.95, alpha=.22)
 mat("Sign", tex="sign", smooth=.4, emit=.5); mat("Menu", tex="menu", smooth=.3, emit=.45); mat("Tablet", tex="tablet", smooth=.85, emit=.9); mat("Lamp", "ffd9a0", smooth=.5, emit=4.)
 for k, l in (("Sweet", "sweet"), ("Ketchup", "ketchup"), ("Mayo", "mayo"), ("Spicy", "spicy"), ("Sugar", "sugar"), ("Butter", "butter"), ("Gloves", "gloves")): mat("Label" + k, tex="label_" + l, smooth=.5)
 mat("Egg Shell", "e9b98c", smooth=.35); mat("Glove", "20262b", smooth=.62); mat("Sleeve", "ffb92e", smooth=.1)
-mat("Skin", "f3c6a5", smooth=.35); mat("Hair", "2a1d18", smooth=.5); mat("Coat", "d8674a", smooth=.12); mat("Shirt", "f4efe4", smooth=.12); mat("Pants", "33415a", smooth=.12); mat("Eye", "17120f", smooth=.95); mat("EyeShine", "ffffff", smooth=.9, emit=1.); mat("Cheek", "f0958a", smooth=.3); mat("Mouth", "7c2f2c", smooth=.4)
-mat("Leaf", "4c8f3b", smooth=.4); mat("Brick", "a4553c", smooth=.1); mat("Night", "18263a", smooth=.3); mat("Window", "ffcf7a", smooth=.4, emit=1.6)
+mat("Skin", "f3c6a5", smooth=.35); mat("Hair", "2a1d18", smooth=.5); mat("Coat", "d8674a", nrm="ph_teddy", smooth=.08, tile=1.2); mat("Shirt", "f4efe4", nrm="ph_teddy", smooth=.08, tile=1.5); mat("Pants", "33415a", smooth=.12); mat("Eye", "17120f", smooth=.95); mat("EyeShine", "ffffff", smooth=.9, emit=1.); mat("Cheek", "f0958a", smooth=.3); mat("Mouth", "7c2f2c", smooth=.4)
+mat("Leaf", "4c8f3b", smooth=.4); mat("Brick", tex="ph_brick", nrm="ph_brick", smooth=.15); mat("Terracotta", "b8643f", smooth=.2); mat("Night", "18263a", smooth=.3); mat("Window", "ffcf7a", smooth=.4, emit=1.6)
 json.dump({"items": mats}, open(os.path.join(RES, "Data/materials.json"), "w"), indent=1)
 print(len(os.listdir(TEX)), "textures", len(mats), "materials")

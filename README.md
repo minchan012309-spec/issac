@@ -39,3 +39,7 @@
 ## 폰트
 
 Black Han Sans와 Pretendard, 둘 다 SIL Open Font License 1.1입니다.
+
+## 외부 에셋
+
+[Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, cobblestone_street_night. 나머지 모델, 텍스처, 소리는 `Tools`의 스크립트로 직접 만들었습니다.
