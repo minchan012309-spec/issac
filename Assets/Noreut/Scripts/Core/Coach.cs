@@ -97,11 +97,12 @@ namespace Noreut.Core
             public OrderLine Line;
             public Dictionary<Ingredient, int> Need;
             public int Board = -1;
+            public int Spare = -1; // 덮을 때 쓸, 다른 도마에 놓인 빈 식빵
             public Toast Toast;
             public readonly List<int> Slots = new List<int>();
             public int Have(Ingredient k) => Toast == null ? 0 : Toast.Count(k);
             public int Coming(GrillItem[] slots, Ingredient k) => k == Ingredient.Cabbage ? Slots.Count(i => slots[i].WithCabbage) : k == Ingredient.Corn ? Slots.Count(i => slots[i].WithCorn) : Slots.Count(i => slots[i].Kind == k);
-            public int Short(GrillItem[] slots, Ingredient k) => Math.Max(0, (k == Ingredient.Bread ? 2 : Need.TryGetValue(k, out int n) ? n : 0) - Have(k) - Coming(slots, k));
+            public int Short(GrillItem[] slots, Ingredient k) => Math.Max(0, (k == Ingredient.Bread ? 2 : Need.TryGetValue(k, out int n) ? n : 0) - Have(k) - Coming(slots, k) - (k == Ingredient.Bread && Spare >= 0 ? 1 : 0));
             public bool Filled => Toast != null && Need.All(kv => Toast.Count(kv.Key) >= kv.Value);
         }
 
@@ -136,6 +137,7 @@ namespace Noreut.Core
             foreach (var j in jobs)
             {
                 if (j.Toast != null && j.Toast.Closed) continue;
+                if (j.Toast != null) { j.Spare = Array.FindIndex(boards, b => b != null && b.OnlyBread && !jobs.Any(x => x.Toast == b || x.Spare >= 0 && boards[x.Spare] == b)); }
                 foreach (var k in new[] { Ingredient.Bread }.Concat(j.Need.Keys).Where(Food.IsGrillable))
                     // 다 익은 것부터 쓴다. 양배추나 콘샐러드를 섞은 계란은 그것이 필요한 토스트에만 쓴다.
                     foreach (int i in Enumerable.Range(0, slots.Length).Where(i => slots[i] != null && slots[i].Kind == k && !slots[i].IsBurnt && !taken.Contains(i) && (!slots[i].WithCabbage || j.Need.ContainsKey(Ingredient.Cabbage)) && (!slots[i].WithCorn || j.Need.ContainsKey(Ingredient.Corn))).OrderByDescending(i => Math.Min(1f, slots[i].Cook[0]) + Math.Min(1f, slots[i].Cook[1])))
@@ -255,6 +257,7 @@ namespace Noreut.Core
                 if (Food.IsGrillable(kv.Key)) { if (Cooked(kv.Key) >= 0) return Lift(kv.Key, "다 익은 " + Food.Name(kv.Key) + " 집기"); }
                 else if (j.Short(slots, kv.Key) > 0) return new Step(StepKind.Source, Food.Name(kv.Key) + " 집기", 0, kv.Key);
             }
+            if (j.Filled && j.Spare >= 0) return new Step(StepKind.Board, "마지막! 도마 위 식빵 집기", j.Spare);
             if (j.Filled && Cooked(Ingredient.Bread) >= 0) return Lift(Ingredient.Bread, "마지막! 구운 식빵 집기");
             return null;
         }

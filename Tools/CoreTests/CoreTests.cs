@@ -55,6 +55,7 @@ static class CoreTests
                     }
                     break;
                 case StepKind.Board:
+                    if (hand.Empty && boards[i].OnlyBread) { hand.TakeCooked(boards[i].Undo().Value.Grilled); boards[i] = null; break; }
                     if (hand.Empty) { held = boards[i]; boards[i] = null; hand.TakeToast(held); break; }
                     if (hand.Kind == HandKind.Paper) { Check(boards[i].Wrap(), "포장"); held = boards[i]; boards[i] = null; hand.TakeToast(held); break; }
                     else { if (boards[i] == null) boards[i] = new Toast(); Check(boards[i].Add(hand.Item, hand.Grilled?.Quality ?? 1, hand.Grilled), "도마에 올리기"); }
@@ -148,6 +149,21 @@ static class CoreTests
             u.Add(Ingredient.Bread, 1, Cooked(Ingredient.Bread)); Check(Judge.Slip(asks, u, Ingredient.Bread).Contains("햄"), "덮을 때 빠진 것을 알려 준다");
             Check(u.Undo().Value.Kind == Ingredient.Bread && !u.Closed, "덮은 빵도 다시 연다");
             u.Undo(); u.Undo(); Check(u.Undo() == null, "빈 토스트"); Check(!Make(o.Lines[0]).Undo().HasValue, "포장하면 못 뺀다");
+        }
+        // 도마에 식빵 두 장을 따로 놓고 만들어도, 남은 한 장을 집어서 덮는다.
+        {
+            var o = new Order(); o.Lines.Add(new OrderLine { Recipe = Recipe.Find("햄치즈 토스트") }); var asks = new[] { o };
+            var boards = new Toast[6]; var slots = new GrillItem[8]; var rests = new GrillItem[6]; var taps = Drinks.MakeTaps(); var hand = new Hand();
+            foreach (int b in new[] { 0, 3 }) { boards[b] = new Toast(); boards[b].Add(Ingredient.Bread, 1, Cooked(Ingredient.Bread)); }
+            Check(boards[0].OnlyBread && boards[3].OnlyBread, "빈 식빵 두 장");
+            var first = Coach.Next(asks, boards, slots, rests, taps, hand, false);
+            Check(first.Kind == StepKind.Source && first.Item != Ingredient.Bread, "식빵을 더 굽게 하지 않는다");
+            foreach (var kv in o.Lines[0].Required()) for (int n = 0; n < kv.Value; n++) boards[3].Add(kv.Key, 1, Food.IsGrillable(kv.Key) ? Cooked(kv.Key) : null);
+            var step = Coach.Next(asks, boards, slots, rests, taps, hand, false);
+            Check(!boards[3].OnlyBread && step.Kind == StepKind.Board && step.Index == 0, "남은 식빵을 집으라고 안내한다");
+            hand.TakeCooked(boards[0].Undo().Value.Grilled); boards[0] = null;
+            step = Coach.Next(asks, boards, slots, rests, taps, hand, false);
+            Check(step.Kind == StepKind.Board && step.Index == 3 && boards[3].Add(hand.Item, 1, hand.Grilled) && boards[3].CanWrap, "집은 식빵으로 덮는다");
         }
         // 쉬움: 오래 걸려도 조급해하지 않고, 목표를 채우면 일찍 닫을 수 있다.
         {

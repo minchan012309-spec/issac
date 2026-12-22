@@ -167,6 +167,8 @@ namespace Noreut.Core
 
         public int Cost { get { int c = 0; foreach (var l in Layers) c += Food.Cost(l.Kind); return c; } }
         public bool Closed => Count(Ingredient.Bread) >= 2;
+        /// <summary>아직 아무것도 안 올린 구운 식빵 한 장. 도로 집어서 다른 토스트를 덮을 수 있다.</summary>
+        public bool OnlyBread => !Wrapped && Layers.Count == 1;
         public bool CanWrap => Closed && !Wrapped;
 
         /// <summary>왜 못 올리는지 알려준다. null이면 올릴 수 있다.</summary>

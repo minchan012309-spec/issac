@@ -545,6 +545,7 @@ namespace Noreut
                 case TargetKind.Board:
                     var b = boards[t.Index];
                     if (!b) { hud.Say("구운 식빵을 여기에 놓으세요"); return; }
+                    if (b.Toast.OnlyBread) { TakeOff(t.Index); return; }
                     if (!b.Toast.Wrapped) { hud.Say(b.Toast.Closed ? "포장지를 집어서 토스트를 클릭하세요" : "재료를 집어서 토스트를 클릭하세요"); return; }
                     LiftToast(t.Index); break;
                 default: Deny("포장한 토스트를 먼저 집으세요"); break;
@@ -557,7 +558,7 @@ namespace Noreut
             hands.Hold(b.gameObject, new Vector3(-.02f, -.05f, .06f)); Sfx.Play("soft");
         }
 
-        const int FromRest = 100; // heldFrom이 이 이상이면 트레이에서 집은 것
+        const int FromRest = 100, FromBoard = 200; // heldFrom이 이 이상이면 트레이나 도마에서 집은 것
         void ClearRest(int i) { if (restViews[i]) Destroy(restViews[i].gameObject); restViews[i] = null; rests[i] = null; }
 
         /// <summary>든 재료를 트레이에 내려놓는다. 여기서는 더 익지 않는다.</summary>
@@ -680,8 +681,7 @@ namespace Noreut
                     if (t.Kind != TargetKind.Board) { Deny("도마를 클릭해서 올리세요"); return; }
                     string bad = board ? board.Toast.WhyNot(hand.Item) : hand.Item == Ingredient.Bread ? null : "구운 식빵부터 깔아 주세요";
                     if (bad != null) { Deny(bad); return; }
-                    if (!board) board = boards[t.Index] = ToastView.Create(kitchen, KitchenBuilder.BoardSpots[t.Index]);
-                    board.Toast.Add(hand.Item, hand.Grilled.Quality, hand.Grilled); board.Sync(); Sfx.Play("soft"); Check(board.Toast, hand.Item);
+                    Lay(t.Index); Check(boards[t.Index].Toast, hand.Item);
                     break;
                 case HandKind.Paper:
                     if (!board || !board.Toast.Wrap()) { Deny("식빵을 덮은 토스트를 클릭하세요"); return; }
@@ -705,6 +705,13 @@ namespace Noreut
             if (slip != null) { hud.Say(slip + ". 우클릭하면 도로 빼요", 3.5f); Sfx.Play("error", .3f); }
         }
 
+        /// <summary>손에 든 구운 재료를 도마 위에 올린다.</summary>
+        void Lay(int i)
+        {
+            if (!boards[i]) boards[i] = ToastView.Create(kitchen, KitchenBuilder.BoardSpots[i]);
+            boards[i].Toast.Add(hand.Item, hand.Grilled.Quality, hand.Grilled); boards[i].Sync(); Sfx.Play("soft");
+        }
+
         bool CanUndo(int i) => Shift.Stage == Stage.Open && boards[i] && !boards[i].Toast.Wrapped;
 
         /// <summary>빈손으로 토스트를 우클릭: 맨 위 재료를 뺀다. 구운 것은 손에 들고, 나머지는 제자리로 간다.</summary>
@@ -713,14 +720,15 @@ namespace Noreut
             if (Phase != Phase.Playing || !hand.Empty || !CanUndo(i)) return;
             var b = boards[i]; var top = b.Toast.Undo();
             if (!top.HasValue) return;
-            if (b.Toast.Layers.Count == 0) { boards[i] = null; Destroy(b.gameObject); } else b.Rebuild();
+            bool bare = b.Toast.Layers.Count == 0; // 빈 식빵을 통째로 집었다
+            if (bare) { boards[i] = null; Destroy(b.gameObject); } else b.Rebuild();
             if (top.Value.Grilled != null)
             {
-                hand.TakeCooked(top.Value.Grilled); heldFrom = 0;
+                hand.TakeCooked(top.Value.Grilled); heldFrom = bare ? FromBoard + i : 0;
                 var v = FoodView.Create(top.Value.Grilled, kitchen); v.transform.position = hands.Tip;
                 hands.Hold(v.gameObject, new Vector3(0, -.03f, .05f));
             }
-            hud.Say(Food.Name(top.Value.Kind) + " 뺐어요"); Sfx.Play("soft", .5f);
+            if (!bare) hud.Say(Food.Name(top.Value.Kind) + " 뺐어요"); Sfx.Play("soft", .5f);
         }
 
         bool Same(Target t) => t.Kind == TargetKind.Butter ? hand.Kind == HandKind.Butter : t.Kind == TargetKind.Paper ? hand.Kind == HandKind.Paper : t.Kind == TargetKind.Cup ? hand.Kind == HandKind.Cup : t.Kind == TargetKind.Can ? hand.Kind == HandKind.Drink && hand.Pour == Drink.Cola : (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Topping) && hand.Item == t.Ingredient;
@@ -732,7 +740,8 @@ namespace Noreut
             if (hand.Kind == HandKind.Toast) { int b = boards[heldFrom] ? FreeBoard() : heldFrom; if (b < 0) Deny("놓을 도마가 없어요"); else ToastDown(b); return; }
             if (hand.Kind == HandKind.Cooked)
             {
-                if (heldFrom >= FromRest && rests[heldFrom - FromRest] == null) { SetDown(heldFrom - FromRest); return; }
+                if (heldFrom >= FromBoard && !boards[heldFrom - FromBoard]) { Lay(heldFrom - FromBoard); hands.Hold(null); hand.Clear(); return; }
+                if (heldFrom >= FromRest && heldFrom < FromBoard && rests[heldFrom - FromRest] == null) { SetDown(heldFrom - FromRest); return; }
                 int i = heldFrom < slots.Length && slots[heldFrom].Item == null ? heldFrom : System.Array.FindIndex(slots, s => s.Item == null);
                 if (i < 0) Deny("철판에 자리가 없어요"); else Restore(i);
                 return;
@@ -887,6 +896,7 @@ namespace Noreut
                     var b = toasts[t.Index];
                     if (b == null) return default;
                     if (trashMode) return ("토스트 버리기", true);
+                    if (b.OnlyBread) return ("구운 식빵 집기", true);
                     return b.Wrapped ? ("토스트 집기", true) : (b.Closed ? "포장지를 집어 오세요 (우클릭: 빵 다시 열기)" : string.Join(", ", b.Layers.Select(l => Food.Name(l.Kind))) + " (우클릭: 맨 위 빼기)", false);
             }
         }
