@@ -46,8 +46,21 @@ namespace Noreut
             for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.18f, .08f, .168f), TargetKind.Board, i, "조립대");
             for (int i = 0; i < RestSpots.Length; i++) Zone(root, "Rest" + i, RestSpots[i] + Vector3.up * .02f, new Vector3(.165f, .06f, .16f), TargetKind.Rest, i, "대기 트레이");
             for (int i = 0; i < TapSpots.Length; i++) Zone(root, "Tap" + i, TapSpots[i] + new Vector3(.04f, .14f, 0), new Vector3(.26f, .38f, .19f), TargetKind.Tap, i, "음료 꼭지");
+            if (Application.isPlaying) Merge(root);
             Lights(root);
             return root;
+        }
+
+        /// <summary>움직이지도 눌리지도 않는 집기를 한 덩어리로 묶어 그리는 횟수를 줄인다.</summary>
+        static void Merge(Transform root)
+        {
+            var still = new List<GameObject>();
+            foreach (Transform t in root)
+            {
+                if (t.GetComponent<Target>() || t.name == "Coffee" || t.name == "Dispenser" || t.name == "FireKnob" || t.name == "Tray") continue;
+                foreach (var f in t.GetComponentsInChildren<MeshFilter>()) if (f.sharedMesh && f.sharedMesh.isReadable) still.Add(f.gameObject);
+            }
+            StaticBatchingUtility.Combine(still.ToArray(), root.gameObject);
         }
 
         static void Setup(GameObject go, string name)
@@ -150,7 +163,7 @@ namespace Noreut
                 if (key) l.intensity = lite ? 1.5f * gain : 2.2f;
                 if (people) l.intensity = lite ? 1.2f * gain : 1.6f;
                 var soft = quality > 2 ? LightShadows.Soft : LightShadows.Hard;
-                l.shadows = lite ? LightShadows.None : key ? soft : quality > 1 && l.name == "FillLight" || quality > 1 && l.name == "Sun" ? soft : LightShadows.None;
+                l.shadows = lite ? LightShadows.None : key ? soft : quality > 3 && l.name == "FillLight" || quality > 1 && l.name == "Sun" ? soft : LightShadows.None;
             }
         }
 

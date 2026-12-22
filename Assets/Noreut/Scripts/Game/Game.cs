@@ -58,11 +58,14 @@ namespace Noreut
         bool rushAnnounced, lastCall;
         ParticleSystem crumbs, stars;
         Outliner hoverLine, helpLine;
+        float think;
+        (Vector3? at, string text) step;
         GameObject nextObject;  // 도우미가 다음에 하라고 가리키는 물건
 
         void Start()
         {
             Career = LoadCareer();
+            Options.Read();
             var found = GameObject.Find(KitchenBuilder.RootName);
             kitchen = found ? found.transform : KitchenBuilder.Build();
             KitchenBuilder.EnsureVolume(kitchen);
@@ -88,6 +91,15 @@ namespace Noreut
             hud.MakeLabels(sources, stations, tapSpots);
             Unlock(Career.day);
             hud.ShowTitle();
+            StartCoroutine(Warm());
+        }
+
+        static System.Collections.IEnumerator Warm()
+        {
+            var food = System.Enum.GetValues(typeof(Ingredient)).Cast<Ingredient>().Where(i => !Food.IsSauce(i)).ToList();
+            var looks = food.Where(i => i <= Ingredient.Chicken).Select(FoodView.Model).Append("eggcab").SelectMany(m => Enumerable.Range(0, FoodView.Stages).Select(s => m + "_" + s));
+            var models = food.Select(FoodView.Model).Concat(new[] { "sauce", "sauce_dome", "sugar", "sugar_dome", "wrapped", "melt", "brush", "paperstack", "can", "cupglass", "cupfill", "cuplid" }).Concat(CustomerView.People.Select(k => "person_" + k));
+            return Lib.Warm(models.ToList(), looks.ToList());
         }
 
         public static void SetupCamera(Camera c)
@@ -131,7 +143,7 @@ namespace Noreut
 
         public void StartDay()
         {
-            Cleanup();
+            Cleanup(); think = 0; step = default;
             Shift = new Shift(Career, Random.Range(1, int.MaxValue), Career.day == 1, (Difficulty)Options.Now.difficulty);
             Shift.OrderArrived += OnOrder;
             Shift.OrderLost += OnLost;
@@ -265,21 +277,26 @@ namespace Noreut
             for (int i = 0; i < slots.Length; i++) items[i] = slots[i].Item;
             for (int i = 0; i < boards.Length; i++) toasts[i] = boards[i] ? boards[i].Toast : null;
             Point();
+            // 다음 할 일과 화면 글씨는 1초에 열 번만 다시 계산한다. 무언가 집거나 놓으면 바로 갱신한다.
+            think -= Time.unscaledDeltaTime; bool fresh = think <= 0; if (fresh) think = .1f;
             if (Shift.Tutorial && Input.GetKeyDown(KeyCode.Tab)) SkipTutorial();
             if (Shift.Rush && !rushAnnounced) { rushAnnounced = true; hud.Banner("러시 타임!", "주문이 몰려옵니다"); Sfx.Play("delivery", .6f, 1.1f, 0); }
             if (!lastCall && Shift.Stage == Stage.Open && Shift.TimeLeft < Shift.LastCall) { lastCall = true; hud.Banner("마지막 주문", "이제 새 손님은 안 와요. 남기지 말고 마저 팔아요"); Sfx.Play("bell", .5f); }
             bool chore = Shift.NextChore.HasValue;
-            var step = Guide || Shift.Tutorial || chore ? NextStep() : default;
-            if (step.text == null) nextObject = null;
-            if (chore) hud.Checklist(Coach.ChoreList(Shift), Shift.Stage == Stage.Prep ? "출근 준비" : "마감");
-            else hud.Checklist(Guide || Shift.Tutorial ? Coach.Checklist(Shift.Orders, toasts, items.Concat(rests).ToArray(), taps, hand) : null, Coach.Title(Shift.Orders));
-            hud.Refresh(Shift);
+            if (fresh)
+            {
+                step = Guide || Shift.Tutorial || chore ? NextStep() : default;
+                if (step.text == null) nextObject = null;
+                if (chore) hud.Checklist(Coach.ChoreList(Shift), Shift.Stage == Stage.Prep ? "출근 준비" : "마감");
+                else hud.Checklist(Guide || Shift.Tutorial ? Coach.Checklist(Shift.Orders, toasts, items.Concat(rests).ToArray(), taps, hand) : null, Coach.Title(Shift.Orders));
+                hud.Refresh(Shift);
+            }
             hud.ShowStep(step.at, step.text, Shift.Tutorial);
             // 도우미: 다음에 할 것이 노랗게 반짝인다. 지금 가리키는 물건이면 흰 윤곽선이 우선.
             float blink = .5f + .5f * Mathf.Sin(Time.time * 3);
             helpLine.Style(new Color(.02f, .42f, 1.1f, .45f + .45f * blink), 1);
             var pointing = hover ? Visible(hover) : null;
-            helpLine.Show(step.at.HasValue && nextObject != pointing ? nextObject : null);
+            helpLine.Show(step.at.HasValue && nextObject && nextObject != pointing ? nextObject : null);
             if (Shift.Finished && !hands.Busy) EndDay();
         }
 
@@ -451,6 +468,7 @@ namespace Noreut
         void Act(Target t)
         {
             if (Phase != Phase.Playing || !t) return;
+            think = 0;
             for (int i = 0; i < slots.Length; i++) items[i] = slots[i].Item;
             for (int i = 0; i < boards.Length; i++) toasts[i] = boards[i] ? boards[i].Toast : null;
             if (t.Kind == TargetKind.Gloves) { if (!Shift.Hard) return; Shift.ChangeGloves(); hands.SetDirt(0); Sfx.Play("glove"); hud.Pop("새 장갑!", Hud.Yolk); return; }

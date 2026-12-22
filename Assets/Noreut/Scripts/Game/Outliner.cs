@@ -12,6 +12,7 @@ namespace Noreut
 
         static readonly float[] Wide = { 1.6f, 3.5f, 6f, 9f, 12.5f, 16f }, Alpha = { 1f, .62f, .4f, .24f, .13f, .05f };
         readonly Material[] shells = new Material[Wide.Length + 1]; // 맨 앞은 물체 자리를 찍는 재질
+        Material[] few;
         bool ready;
         readonly List<GameObject> parts = new List<GameObject>();
         GameObject target;
@@ -24,6 +25,7 @@ namespace Noreut
             for (int i = 0; i < shells.Length; i++) shells[i] = new Material(shader) { renderQueue = 2980 + i }; // 안쪽부터 그린다
             shells[0].SetFloat("_Width", 0); shells[0].SetFloat("_Bias", .002f); shells[0].SetFloat("_Mask", 0);
             shells[0].SetFloat("_Comp", (float)UnityEngine.Rendering.CompareFunction.Always);
+            few = new[] { shells[0], shells[1], shells[2], shells[4] };
             ready = true;
         }
 
@@ -68,7 +70,7 @@ namespace Noreut
             if (r is SkinnedMeshRenderer skin)
             {
                 var s = o.AddComponent<SkinnedMeshRenderer>();
-                mesh = Smooth(skin.sharedMesh); s.sharedMesh = mesh; s.bones = skin.bones; s.rootBone = skin.rootBone; s.updateWhenOffscreen = true;
+                mesh = Smooth(skin.sharedMesh); s.sharedMesh = mesh; s.bones = skin.bones; s.rootBone = skin.rootBone; s.localBounds = skin.localBounds;
                 made = s;
             }
             else if (r.TryGetComponent<MeshFilter>(out var f) && f.sharedMesh)
@@ -79,9 +81,16 @@ namespace Noreut
             }
             else { Object.Destroy(o); return; }
             // 메시를 한 덩어리로 합쳐 두었으므로 남는 재질은 같은 모양을 한 번씩 더 그린다.
-            made.sharedMaterials = shells;
+            made.sharedMaterials = Options.Now.quality < 2 ? few : shells; // 낮은 품질에서는 겹을 절반만 그린다
             made.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; made.receiveShadows = false;
             parts.Add(o);
+        }
+
+        /// <summary>윤곽선용 메시를 미리 만들어 둔다.</summary>
+        public static void Prepare(Renderer r)
+        {
+            var m = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
+            if (m) Smooth(m);
         }
 
         /// <summary>각진 모서리에서 윤곽선이 끊기지 않게, 같은 자리 꼭짓점의 법선을 평균 내고 한 덩어리로 합친 사본.</summary>

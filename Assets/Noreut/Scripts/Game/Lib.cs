@@ -12,7 +12,7 @@ namespace Noreut
         public static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { cache.Clear(); lite = false; }
+        static void Reset() { cache.Clear(); lite = false; sounds = null; }
 
         public static T Load<T>(string path) where T : UnityEngine.Object
         {
@@ -28,7 +28,13 @@ namespace Noreut
         /// <summary>매우 낮음에서는 반사와 그림자 계산이 없는 가벼운 재질을 쓴다. 이름이 같아 바꿔 끼워도 나머지 코드는 그대로다.</summary>
         public static Material Mat(string name)
         {
-            if (lite) { var m = Resources.Load<Material>("MaterialsLite/" + name); if (m) return m; }
+            if (lite)
+            {
+                string key = "Lite/" + name;
+                if (cache.TryGetValue(key, out var o) && o) return (Material)o;
+                var m = Resources.Load<Material>("MaterialsLite/" + name);
+                if (m) { cache[key] = m; return m; }
+            }
             return Load<Material>("Materials/" + name);
         }
 
@@ -50,6 +56,30 @@ namespace Noreut
             }
         }
         public static Texture2D Tex(string name) => Load<Texture2D>("Textures/" + name);
+
+        static AudioClip[] sounds;
+        /// <summary>장사 중에 처음 꺼내느라 멈칫하지 않도록, 첫 화면이 떠 있는 동안 조금씩 미리 읽어 둔다.</summary>
+        public static System.Collections.IEnumerator Warm(IEnumerable<string> models, IEnumerable<string> textures)
+        {
+            sounds = Resources.LoadAll<AudioClip>("Audio"); yield return null;
+            foreach (var t in textures) { yield return Resources.LoadAsync<Texture2D>("Textures/" + t); Tex(t); }
+            foreach (var name in models)
+            {
+                yield return Resources.LoadAsync<GameObject>("Models/" + name);
+                var prefab = Load<GameObject>("Models/" + name);
+                if (!prefab) continue;
+                foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+                {
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (!m) continue;
+                        yield return Resources.LoadAsync<Material>((lite ? "MaterialsLite/" : "Materials/") + CleanName(m.name));
+                        Mat(CleanName(m.name));
+                    }
+                    Outliner.Prepare(r); yield return null;
+                }
+            }
+        }
 
         /// <summary>FBX를 생성하고, FBX 안의 재질 이름과 같은 프로젝트 재질로 바꿔 끼운다.</summary>
         public static GameObject Spawn(string model, Transform parent, string rename = null)

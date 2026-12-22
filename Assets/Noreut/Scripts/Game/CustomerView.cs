@@ -6,7 +6,7 @@ namespace Noreut
     /// <summary>실사 손님 한 명. 걸어와서 기다리다가, 기분에 따라 동작을 바꾸고 떠난다.</summary>
     public sealed class CustomerView : MonoBehaviour
     {
-        static readonly string[] People = { "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9" };
+        public static readonly string[] People = { "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9" };
         static int last = -1;
         const float WalkSpeed = 1.5f;
 
@@ -31,12 +31,17 @@ namespace Noreut
             if (order.Regular < 0 && who == last) who = (who + 1) % People.Length; // 같은 사람이 연달아 오지 않게
             last = who;
             var body = Lib.Spawn("person_" + People[who], v.transform);
-            foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>()) s.updateWhenOffscreen = true;
+            foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                // 범위를 매 프레임 다시 재지 않도록, 팔을 들어도 벗어나지 않을 만큼 넉넉히 잡아 둔다.
+                var b = s.localBounds; b.Expand(b.size.magnitude); s.localBounds = b; s.updateWhenOffscreen = false;
+                if (Options.Now.quality < 3) s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             v.anim = body.GetComponentInChildren<Animation>();
             if (v.anim)
             {
                 v.anim.playAutomatically = false;
-                v.anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                v.anim.cullingType = AnimationCullingType.BasedOnRenderers;
                 foreach (AnimationState st in v.anim) { st.wrapMode = WrapMode.Loop; st.time = (float)r.NextDouble() * st.length; }
             }
             v.Play("walk");

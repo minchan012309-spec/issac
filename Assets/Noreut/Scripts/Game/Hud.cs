@@ -28,7 +28,7 @@ namespace Noreut
         Sprite logo;
         RectTransform arrow, tags; GameObject skipRow; Image cursorIcon; Sprite mouseLeft, mouseRight;
         Image arrowHead;
-        readonly List<(Target target, RectTransform t)> labels = new List<(Target, RectTransform)>();
+        readonly List<(Target target, RectTransform t, Text ink)> labels = new List<(Target, RectTransform, Text)>();
         Font display, body, black, slip, slipBold;  // slip은 주문서 전용
         Sprite round, small, fade, disc, ring, teeth, dash, pill;
         CanvasScaler scaler;
@@ -195,13 +195,17 @@ namespace Noreut
 
         static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) { t.GetChild(i).gameObject.SetActive(false); Destroy(t.GetChild(i).gameObject); } }
 
+        /// <summary>자주 움직이는 것들을 따로 묶는다. 하나만 움직여도 같은 묶음 전체를 다시 만들기 때문이다.</summary>
+        static void Split(RectTransform r) => r.gameObject.AddComponent<Canvas>();
+
         // ---------- 플레이 화면 ----------
         void BuildPlay()
         {
             play = Panel(root, Color.clear);
+            var rings = Panel(play, Color.clear); Split(rings);
             for (int i = 0; i < 8; i++)
             {
-                var r = Rect(play, BL, CC, Vector2.zero, new Vector2(42, 42), "Gauge");
+                var r = Rect(rings, BL, CC, Vector2.zero, new Vector2(42, 42), "Gauge");
                 Image Ring(Color c, float s, Sprite sp) { var im = Rect(r, CC, CC, Vector2.zero, Vector2.one * s).gameObject.AddComponent<Image>(); im.sprite = sp; im.color = c; im.raycastTarget = false; return im; }
                 var back = Ring(A(Ink, .5f), 42, disc);
                 var up = Ring(Color.white, 15, disc);
@@ -223,7 +227,7 @@ namespace Noreut
             money = Label(right.transform, "", 40, Yolk, TR, TR, new Vector2(-20, -14), new Vector2(240, 46), TextAnchor.UpperRight, display);
             tips = Label(right.transform, "", 22, A(Cream, .8f), TR, TR, new Vector2(-20, -66), new Vector2(240, 28), TextAnchor.UpperRight);
             combo = Label(play, "", 34, Yolk, TR, TR, new Vector2(-40, -200), new Vector2(400, 90), TextAnchor.UpperRight, display); Outline(combo);
-            tickets = Rect(play, TC, TC, new Vector2(0, -18), new Vector2(1300, 300), "Tickets");
+            tickets = Rect(play, TC, TC, new Vector2(0, -18), new Vector2(1300, 300), "Tickets"); Split(tickets);
 
             var hy = Box(play, BL, BL, new Vector2(28, 28), new Vector2(300, 74), A(Navy, .7f));
             hygieneBox = hy.gameObject;
@@ -279,8 +283,9 @@ namespace Noreut
 
         void BuildGuide()
         {
-            tags = Panel(play, Color.clear); tags.SetAsFirstSibling();
-            arrow = Rect(play, BL, BC, Vector2.zero, new Vector2(10, 10), "Arrow");
+            tags = Panel(play, Color.clear); tags.SetAsFirstSibling(); Split(tags);
+            var point = Panel(play, Color.clear); Split(point);
+            arrow = Rect(point, BL, BC, Vector2.zero, new Vector2(10, 10), "Arrow");
             arrowHead = Rect(arrow, BC, BC, Vector2.zero, new Vector2(34, 24)).gameObject.AddComponent<Image>();
             arrowHead.sprite = Triangle(); arrowHead.color = Glow; arrowHead.raycastTarget = false;
             arrow.gameObject.SetActive(false);
@@ -314,8 +319,8 @@ namespace Noreut
         void Tag(Target target, string name)
         {
             var b = Box(tags, BL, BC, Vector2.zero, new Vector2(name.Length * 16 + 16, 25), Veil);
-            Label(b.transform, name, 16, A(Cream, .75f), CC, CC, new Vector2(0, 1), new Vector2(120, 30), TextAnchor.MiddleCenter);
-            labels.Add((target, b.rectTransform));
+            var ink = Label(b.transform, name, 16, A(Cream, .75f), CC, CC, new Vector2(0, 1), new Vector2(120, 30), TextAnchor.MiddleCenter);
+            labels.Add((target, b.rectTransform, ink));
         }
 
         /// <summary>만드는 순서. 끝난 줄은 초록, 굽는 중은 노랑, 다음 할 줄은 밝게.</summary>
@@ -445,7 +450,7 @@ namespace Noreut
             dayBar.rectTransform.sizeDelta = new Vector2(Mathf.Max(8, 308 * Mathf.Clamp01(s.Elapsed / s.Duration)), 8);
             eventText.text = s.Rush ? "<color=#ff7a5c>러시 타임! 주문이 몰려요</color>" : s.Special != null ? "오늘의 메뉴: " + s.Special.Name : Calendar.Name(s.Event);
             money.text = $"{s.Earned:n0}원"; tips.text = s.Wasted > 0 ? $"팁 {s.Tips:n0}  버림 -{s.Wasted:n0}" : $"그중 팁 {s.Tips:n0}원";
-            combo.text = s.Combo > 1 ? $"{s.Combo} 콤보" : ""; comboT = Mathf.MoveTowards(comboT, 0, Time.deltaTime * 4); combo.transform.localScale = Vector3.one * (1 + comboT * .35f);
+            combo.text = s.Combo > 1 ? $"{s.Combo} 콤보" : "";
             hygiene.rectTransform.sizeDelta = new Vector2(Mathf.Max(16, 264 * s.Hygiene), 16); hygiene.color = s.Hygiene < .35f ? Red : s.Hygiene < .65f ? Yolk : Green;
             hygieneBox.SetActive(s.Hard);
             hygieneText.text = s.Hygiene < .35f ? "장갑이 더러워요!" : "장갑 청결";
@@ -509,17 +514,19 @@ namespace Noreut
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            foreach (var (target, tag) in labels)
+            var eye = Camera.main;
+            foreach (var (target, tag, ink) in labels)
             {
-                var sp = Camera.main.WorldToScreenPoint(TopOf(target));
+                var sp = eye.WorldToScreenPoint(TopOf(target));
                 bool on = Options.Now.labels && play.gameObject.activeSelf && target.gameObject.activeInHierarchy && sp.z > 0;
                 if (tag.gameObject.activeSelf != on) tag.gameObject.SetActive(on);
                 if (!on) continue;
                 tag.anchoredPosition = Local(sp) + new Vector2(0, 4);
                 bool want = target.Kind == TargetKind.Source && wanted.Contains(target.Ingredient) || target.Kind == TargetKind.Can && thirst.Contains(Drink.Cola) || target.Kind == TargetKind.Tap && thirst.Contains((Drink)(target.Index + 1)); // 지금 주문에 필요한 재료는 노란 이름표
-                var ink = tag.GetComponentInChildren<Text>(); var c1 = want ? Pale : A(Cream, .7f);
+                var c1 = want ? Pale : A(Cream, .7f);
                 if (ink.color != c1) ink.color = c1;
             }
+            comboT = Mathf.MoveTowards(comboT, 0, dt * 4); combo.transform.localScale = Vector3.one * (1 + comboT * .35f);
             fpsSmooth = Mathf.Lerp(fpsSmooth, dt, .05f); fpsText.text = Options.Now.fpsCounter ? $"{1 / Mathf.Max(.0001f, fpsSmooth):0} FPS" : "";
             float total = cards.Where(c => !c.Dead).Sum(c => 268f), x = -total / 2 + 134;
             tickets.localScale = Vector3.one * Mathf.Clamp((root.rect.width - 740) / Mathf.Max(1, total), .6f, 1); // 주문이 많으면 양쪽 상자를 가리지 않게 줄인다

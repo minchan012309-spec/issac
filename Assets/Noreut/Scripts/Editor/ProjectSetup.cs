@@ -23,7 +23,7 @@ namespace Noreut.EditorTools
         }
 
         /// <summary>재질이나 씬 설정이 바뀌면 숫자를 올린다. 새 버전을 덮어쓴 프로젝트도 열 때 알아서 다시 설정된다.</summary>
-        const string Version = "11", Stamp = Settings + "/version.txt";
+        const string Version = "12", Stamp = Settings + "/version.txt";
         static bool UpToDate => File.Exists(ScenePath) && File.Exists(Stamp) && File.ReadAllText(Stamp) == Version;
 
         [MenuItem("토스트게임/프로젝트 다시 설정")]
@@ -51,6 +51,11 @@ namespace Noreut.EditorTools
             if (!renderer) { renderer = MakeRenderer(rp); AddAmbientOcclusion(renderer); }
             var plain = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Settings + "/RendererLite.asset");
             if (!plain) plain = MakeRenderer(Settings + "/RendererLite.asset"); // 구석 음영이 없는 가벼운 렌더러
+            foreach (var f in renderer.rendererFeatures)
+            {
+                if (!(f is ScreenSpaceAmbientOcclusion)) continue;
+                var ao = new SerializedObject(f); Set(ao, "m_Settings.Downsample", p => p.boolValue = true); ao.ApplyModifiedPropertiesWithoutUndo(); // 구석 음영은 절반 해상도로 충분하다
+            }
             foreach (var d in new[] { renderer, plain }) { d.renderingMode = RenderingMode.Forward; EditorUtility.SetDirty(d); }
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ap);
             if (!urp) { urp = UniversalRenderPipelineAsset.Create(renderer); AssetDatabase.CreateAsset(urp, ap); }

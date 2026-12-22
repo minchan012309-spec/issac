@@ -43,7 +43,8 @@ namespace Noreut
         static float baseExposure;
         static (int msaa, float shadow, float scale, bool hdr, int shadowMap, int lights)? original;
 
-        public static void Load()
+        /// <summary>저장된 값을 읽는다. 가게를 만들기 전에 불러, 저사양에서 무거운 재질을 읽지도 않게 한다.</summary>
+        public static void Read()
         {
             try { Now = JsonUtility.FromJson<Data>(PlayerPrefs.GetString(Key, "{}")) ?? new Data(); }
             catch (ArgumentException) { Now = new Data(); } // 저장이 깨졌으면 기본값으로 시작
@@ -54,6 +55,7 @@ namespace Noreut
                 Now.difficulty = d.difficulty; Now.look = d.look; Now.invertY = d.invertY; Now.fov = d.fov; Now.uiScale = d.uiScale;
                 Now.guide = d.guide; Now.labels = d.labels; Now.aimHelp = d.aimHelp; Now.shake = d.shake; Now.colorSafe = d.colorSafe;
             }
+            squeeze = 1;
             Suggest();
             Now.quality = Mathf.Clamp(Now.quality, 0, Qualities.Length - 1);
             Now.difficulty = Mathf.Clamp(Now.difficulty, 0, 2);
@@ -63,12 +65,18 @@ namespace Noreut
             Now.uiScale = Mathf.Clamp(Now.uiScale, .85f, 1.15f);
             Now.fov = Mathf.Clamp(Now.fov, 50, 90);
             Now.look = Mathf.Clamp(Now.look, .1f, 3);
+            Lib.UseLite(Now.quality == 0);
+            QualitySettings.globalTextureMipmapLimit = Now.quality < 2 ? 1 : 0;
+        }
+
+        public static void Load()
+        {
             if (PlayerPrefs.HasKey(Key) && Now.width > 0) ApplyWindow();
             Application.quitting += Restore;
             Apply();
         }
 
-        const int Version = 2;
+        const int Version = 3;
         /// <summary>처음 켰을 때 컴퓨터에 맞는 품질을 고른다.</summary>
         static void Suggest()
         {
@@ -76,26 +84,52 @@ namespace Noreut
             Now.version = Version;
             string gpu = SystemInfo.graphicsDeviceName.ToLowerInvariant();
             bool apple = gpu.Contains("apple");
-            bool shared = !apple && (gpu.Contains("intel") && !gpu.Contains("arc") || gpu.Contains("uhd") || gpu.Contains("vega") || gpu.Contains("radeon(tm) graphics") || gpu.Contains("microsoft basic"));
-            Now.quality = shared || SystemInfo.graphicsMemorySize < 1500 || SystemInfo.systemMemorySize < 5000 ? 0 : SystemInfo.graphicsMemorySize < 3500 && !apple ? 1 : apple ? 2 : 3;
+            // 내장 그래픽은 메인 메모리를 빌려 써서 그래픽 메모리 크기로는 구분되지 않는다. 이름으로 가린다.
+            bool card = System.Text.RegularExpressions.Regex.IsMatch(gpu, @"\b(rtx|gtx|rx|quadro|geforce|arc(\(tm\))? a\d|arc(\(tm\))? b\d{3}|radeon pro)");
+            int memory = SystemInfo.graphicsMemorySize;
+            Now.quality = apple ? 2 : !card || memory < 1500 || SystemInfo.systemMemorySize < 5000 ? 0 : memory < 3500 ? 1 : memory < 7000 ? 2 : 3;
+            if (Now.quality == 0) { Now.vsync = false; Now.fps = 1; } // 60에 조금 못 미치면 수직동기화가 30으로 묶어 버린다
         }
 
-        static float slow, settle;
-        /// <summary>장사 중 매 프레임 부른다. 초당 28장 밑으로 4초 넘게 떨어지면 품질을 한 단계 내린다.</summary>
+        static float slow, settle, squeeze = 1;
+        static int seenHeight;
+
+        /// <summary>품질마다 3D를 그리는 세로 화소의 한도. 글씨와 버튼은 늘 화면 해상도 그대로 그린다.</summary>
+        static readonly int[] MaxHeight = { 720, 900, 1080, 1440, 4320 };
+        static float Scale()
+        {
+            seenHeight = Screen.height;
+            float s = Now.renderScale * Mathf.Min(1, MaxHeight[Now.quality] / (float)Mathf.Max(1, seenHeight));
+            return Mathf.Clamp(s * (Now.quality == 0 ? squeeze : 1), .3f, 1.25f);
+        }
+
+        /// <summary>이 컴퓨터가 내야 할 초당 장수. 모니터 주사율과 직접 정한 한도를 넘겨 바라지 않는다.</summary>
+        static float Goal()
+        {
+            float hz = (float)Screen.currentResolution.refreshRateRatio.value; if (!(hz > 20)) hz = 60;
+            float cap = Now.vsync || Fps[Now.fps] < 0 ? hz : Fps[Now.fps];
+            return Mathf.Min(60, hz, cap);
+        }
+
+        /// <summary>장사 중 매 프레임 부른다. 목표의 78%(보통 47장)에 못 미치는 상태가 4초 쌓이면 품질을 한 단계 내린다.
+        /// 매우 낮음에서도 느리면 3D 해상도만 더 줄인다.</summary>
         public static bool Watch(float dt)
         {
-            if (!Now.autoQuality || Now.quality == 0) return false;
+            if (Screen.height != seenHeight) Apply(); // 창 크기나 해상도가 바뀌었다
+            if (!Now.autoQuality || Now.quality == 0 && squeeze <= .7f) return false;
             if (settle > 0 || dt > .5f) { settle -= dt; return false; } // 시작 직후나 순간 멈춤은 세지 않는다
-            slow = dt > 1 / 28f ? slow + dt : Mathf.Max(0, slow - dt * 2);
+            slow = dt > 1 / (Goal() * .78f) ? slow + dt : Mathf.Max(0, slow - dt * 2);
             if (slow < 4) return false;
-            slow = 0; settle = 5; Now.quality--; Apply(); Save();
+            slow = 0; settle = 5;
+            if (Now.quality == 0) { squeeze -= .15f; Apply(); return false; }
+            Now.quality--; Apply(); Save();
             return true;
         }
         public static void Settle() { slow = 0; settle = 3; }
 
         public static void Save() { PlayerPrefs.SetString(Key, JsonUtility.ToJson(Now)); PlayerPrefs.Save(); }
 
-        public static void Reset() { Now = new Data(); Suggest(); ApplyWindow(); Apply(); Save(); }
+        public static void Reset() { squeeze = 1; Now = new Data(); Suggest(); ApplyWindow(); Apply(); Save(); }
 
         /// <summary>고를 수 있는 해상도. 주사율만 다른 항목은 합친다.</summary>
         public static List<Vector2Int> Resolutions()
@@ -125,8 +159,8 @@ namespace Noreut
             if (urp)
             {
                 if (!original.HasValue) original = (urp.msaaSampleCount, urp.shadowDistance, urp.renderScale, urp.supportsHDR, urp.additionalLightsShadowmapResolution, urp.maxAdditionalLightsCount);
-                urp.renderScale = o.renderScale * (o.quality == 0 ? .75f : 1);
-                urp.msaaSampleCount = o.quality < 2 ? 1 : o.quality == 2 ? 2 : 4;
+                urp.renderScale = Scale();
+                urp.msaaSampleCount = o.quality < 2 ? 1 : o.quality < 4 ? 2 : 4;
                 urp.shadowDistance = o.quality < 2 ? 5 : o.quality == 2 ? 7 : 12;
                 urp.supportsHDR = o.quality > 0;
                 urp.additionalLightsShadowmapResolution = o.quality < 2 ? 1024 : o.quality < 4 ? 2048 : 4096;
@@ -146,7 +180,7 @@ namespace Noreut
                 var data = cam.GetUniversalAdditionalCameraData();
                 data.SetRenderer(o.quality < 3 ? 1 : 0); // 1번 렌더러에는 구석 음영(SSAO)이 없다
                 data.renderPostProcessing = o.quality > 0;
-                data.antialiasing = o.quality == 0 ? AntialiasingMode.None : o.quality < 3 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                data.antialiasing = o.quality == 0 ? AntialiasingMode.None : o.quality < 4 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             }
             if (!volume)
             {
