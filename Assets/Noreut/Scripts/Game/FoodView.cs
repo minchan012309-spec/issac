@@ -28,7 +28,7 @@ namespace Noreut
                 case Ingredient.Ham: return .0055f;
                 case Ingredient.Bacon: return .009f;
                 case Ingredient.Bulgogi: return .015f;
-                case Ingredient.Cabbage: return .012f;
+                case Ingredient.Cabbage: return .04f; // 공처럼 봉긋해서 위에 덮는 것이 살짝 눌러앉는다
                 case Ingredient.Cheese: return .004f;
                 case Ingredient.Pickle: return .007f;
                 case Ingredient.Corn: return .011f;
@@ -122,7 +122,7 @@ namespace Noreut
     {
         public Toast Toast = new Toast();
         int shown;
-        float top, squash;
+        float top, squash, dome = -1; // dome: 맨 위가 둥근 양배추일 때 그 바닥 높이
         Transform stack, wrapped;
 
         public float Top => top;
@@ -147,16 +147,21 @@ namespace Noreut
                 if (l.Kind == Ingredient.Corn && shown > 0 && (Toast.Layers[shown - 1].Grilled?.WithCorn ?? shown > 1 && Toast.Layers[shown - 2].Grilled != null && Toast.Layers[shown - 2].Grilled.WithCorn)) continue;
                 Transform t;
                 if (l.Grilled != null) t = FoodView.Create(l.Grilled, stack).transform;
-                else if (l.Kind == Ingredient.Sugar) t = Lib.Spawn("sugar", stack).transform;
+                else if (l.Kind == Ingredient.Sugar) t = Lib.Spawn(dome >= 0 ? "sugar_dome" : "sugar", stack).transform;
                 else if (Food.IsSauce(l.Kind))
                 {
-                    var go = Lib.Spawn("sauce", stack);
+                    var go = Lib.Spawn(dome >= 0 ? "sauce_dome" : "sauce", stack);
                     Lib.SwapMaterial(go, "SauceSweet", l.Kind == Ingredient.Ketchup ? "SauceKetchup" : l.Kind == Ingredient.Mayo ? "SauceMayo" : l.Kind == Ingredient.SpicySauce ? "SauceSpicy" : l.Kind == Ingredient.French ? "SauceFrench" : l.Kind == Ingredient.Mustard ? "SauceMustard" : "SauceSweet");
                     t = go.transform;
                 }
                 else t = Lib.Spawn(FoodView.Model(l.Kind), stack).transform;
-                t.localPosition = new Vector3(Random.Range(-.003f, .003f), top, Random.Range(-.003f, .003f));
+                // 소스와 설탕은 양배추를 타고 흐르고, 다른 재료는 꼭대기에 얹힌다.
+                bool sauce = Food.IsSauce(l.Kind);
+                float y = dome < 0 || l.Kind == Ingredient.Bread ? top : sauce ? dome : top + .008f;
+                t.localPosition = new Vector3(Random.Range(-.003f, .003f), y, Random.Range(-.003f, .003f));
                 t.localRotation = Quaternion.Euler(0, Food.IsSauce(l.Kind) ? shown * 67 : Random.Range(-6f, 6f), 0);
+                if (l.Kind == Ingredient.Cabbage) dome = y; else if (!sauce) dome = -1;
+                if (l.Kind != Ingredient.Bread && !sauce) top = y;
                 top += FoodView.Height(l.Kind);
                 squash = 1;
             }

@@ -280,7 +280,7 @@ namespace Noreut.Core
             bool closed = toast != null && toast.Closed, wrapped = toast != null && toast.Wrapped, holding = hand.Kind == HandKind.Toast && Receiver(orders, hand) == first;
             Add("식빵 버터 발라 굽기", toast != null || holding, j.Coming(slots, Ingredient.Bread) > 0, Ingredient.Bread);
             foreach (var kv in j.Need)
-                Add(Food.Name(kv.Key) + (kv.Value > 1 ? $" {kv.Value}개" : "") + (Food.IsGrillable(kv.Key) ? " 구워서 올리기" : Food.IsSauce(kv.Key) ? " 뿌리기" : " 올리기"),
+                Add(Food.Name(kv.Key) + (kv.Value > 1 ? $" {kv.Value}개" : "") + (Food.IsGrillable(kv.Key) ? " 구워서 올리기" : Food.IsSauce(kv.Key) ? " 뿌리기" : kv.Key == Ingredient.Cabbage ? " 듬뿍 올리기" : " 올리기"),
                     holding || j.Have(kv.Key) >= kv.Value, j.Coming(slots, kv.Key) > 0, kv.Key);
             Add("식빵 덮기", closed || holding, false);
             Add("포장하기", wrapped || holding, hand.Kind == HandKind.Paper);

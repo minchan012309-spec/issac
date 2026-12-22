@@ -163,15 +163,40 @@ def chicken(): slab(.135, .13, .017, ["ChickenA", "ChickenB", "ChickenA"], p=2.6
 def tomato():
     for i, (x, z) in enumerate([(-.034, -.032), (.034, -.03), (-.002, .036)]): slab(.072, .072, .006, ["Tomato"] * 3, p=2, amp=.0002, sig=9, seed=i, pos=(x, .001 + .003 * (i % 2), z), nr=1, na=16, rot=i * 50)
 def cheese(): slab(.142, .142, .0035, ["Cheese"] * 3, p=16, amp=.0001, droop=.012, pos=(0, .002, 0), rot=9)
-def cabbage():  # 빵 위에는 채 썬 것 몇 가닥만 올린다
-    r = random.Random(1)
-    for i in range(14):
-        a = i * 2.4; q = .05 * math.sqrt((i + .5) / 14); x, z, th = q * math.cos(a), q * math.sin(a), r.uniform(0, 6.28); L = r.uniform(.05, .075)
-        tube([(x + math.cos(th + k * .5) * L * (k / 3 - .5), .004 + (i % 3) * .003 + .003 * (k % 2), z + math.sin(th + k * .5) * L * (k / 3 - .5)) for k in range(4)], .0048, ["Cabbage"][0], n=4, flat=.4, uv=(.05, .25))
+DOME_R, DOME_H = .066, .05
+def dome(q): return DOME_H * max(0., 1 - min(q, 1) ** 2.5) ** .6  # 양배추 공의 높이. q는 가운데서 가장자리까지 0~1
+def cabbage():
+    """채 썬 양배추를 공처럼 도톰하게 뭉쳐 올린다. 속은 낮은 폴리곤 돔 하나에 채 그림을 입히고, 겉에 진짜 채를 몇 가닥 덮는다."""
+    R, H, nr, na, top = DOME_R, DOME_H, 7, 20, dome; r = random.Random(4)
+    vs, uv, fs = [(0, H, 0)], [(.5, .5)], []; arc = 0; q0 = 0
+    for j in range(1, nr + 1):
+        q = math.sin(j / nr * math.pi / 2); arc += math.hypot((q - q0) * R, top(q) - top(q0)); q0 = q
+        for i in range(na):
+            a = i / na * 6.2832; k = 1 + (r.uniform(-.05, .05) if j < nr else r.uniform(-.09, .06))
+            vs.append((math.cos(a) * q * R * k, max(.0005, top(q) + r.uniform(-.0022, .0022)) if j < nr else .0005, math.sin(a) * q * R * k)); uv.append((.5 + math.cos(a) * arc / .2, .5 + math.sin(a) * arc / .22))
+    for i in range(na): fs.append((0, 1 + (i + 1) % na, 1 + i))
+    for j in range(nr - 1):
+        for i in range(na): p, n = 1 + j * na + i, 1 + j * na + (i + 1) % na; fs.append((p, n, n + na, p + na))
+    ob = mesh("ball", vs, fs, "Fill_cabbageball", uv); ob.data.update()
+    if sum(p.normal.z for p in ob.data.polygons) < 0: ob.data.flip_normals()
+    for i in range(22):  # 겉에 걸친 채. 몇 가닥은 끝이 삐져나온다
+        a = i * 2.4; q = .92 * math.sqrt((i + .4) / 22); th = a + r.uniform(.7, 2.4); L = r.uniform(.045, .07); c = r.uniform(-.9, .9); pts = []
+        for k in range(4):
+            t = k / 3 - .5; x = math.cos(a) * q * R + math.cos(th + c * t) * L * t; z = math.sin(a) * q * R + math.sin(th + c * t) * L * t; d = math.hypot(x, z) / R
+            pts.append((x, max(.003, top(min(d, 1))) + .0022 + (.006 * abs(t) if i % 4 == 0 else 0), z))
+        tube(pts, [.003, .0046, .0046, .0028], "Cabbage", n=3, flat=.45, uv=(.05, .25))
 def pickle():
     for i, (x, z) in enumerate([(-.034, -.03), (.034, -.033), (0, .035), (-.045, .03), (.046, .026)]): slab(.05, .05, .004, ["Pickle"] * 3, p=2, amp=.0002, sig=9, seed=i, pos=(x, .001 + .003 * (i % 2), z), nr=1, na=14, rot=i * 40)
 def corn():  # 빵에 뿌리면 알갱이 여섯 개
     for i, (x, z) in enumerate([(-.03, -.028), (.026, -.036), (0, 0), (-.04, .022), (.04, .016), (.006, .042)]): ball((x, .0085, z), (.0135, .0085, .0115), "PlasticYolk")
+def sauce_dome():  # 양배추 공을 타고 흐르는 소스
+    n = 64; pts = []
+    for i in range(n + 1):
+        t = i / n * 2 - 1; x = .05 * math.sin(i / n * 2 * math.pi * 4) * math.sqrt(1 - .75 * t * t); z = .052 * t; pts.append((x, dome(math.hypot(x, z) / DOME_R) + .005, z))
+    tube(pts, .0042, "SauceSweet", n=5, flat=.75)
+def sugar_dome():
+    r = random.Random(2)
+    for i in range(36): a, q = r.uniform(0, 6.28), math.sqrt(r.random()) * .85; k = r.uniform(.002, .0034); box((k, k, k), (q * DOME_R * math.cos(a), dome(q) + .005, q * DOME_R * math.sin(a)), "SugarGrain", bev=0, rot=(r.random() * 90, r.random() * 90, 0))
 def sauce():
     n = 48; pts = [(.054 * math.sin(i / n * 2 * math.pi * 4.5) * (1 - .15 * abs(i / n * 2 - 1)), .0032, -.054 + .108 * i / n) for i in range(n + 1)]
     tube(pts, .0045, "SauceSweet", n=5, flat=.75)
@@ -179,10 +204,10 @@ def sugar():
     r = random.Random(2)
     for i in range(36): a, q = r.uniform(0, 6.28), math.sqrt(r.random()) * .056; k = r.uniform(.002, .0034); box((k, k, k), (q * math.cos(a), .001, q * math.sin(a)), "SugarGrain", bev=0, rot=(r.random() * 90, r.random() * 90, 0))
 def wrapped():
-    for y in (.006, .045): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, pos=(0, y, .018))
-    slab(.146, .146, .02, ["EggA"] * 3, p=4, amp=.0012, seed=4, wob=.06, pos=(0, .026, .017)); slab(.166, .158, .074, ["Paper"] * 3, p=9, amp=.0016, sig=5, seed=12, pos=(0, -.001, -.022))
-    for s in (-1, 1): box((.05, .0016, .1), (s * .055, .0755, -.035), "Paper", bev=0, rot=(0, s * 22, 0), uv=5)
-    cyl(.02, .0018, (0, .0765, -.045), "PlasticRed", bev=.0006)
+    for y in (.006, .058): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, pos=(0, y, .018))
+    slab(.146, .146, .02, ["EggA"] * 3, p=4, amp=.0012, seed=4, wob=.06, pos=(0, .026, .017)); slab(.166, .158, .088, ["Paper"] * 3, p=9, amp=.0016, sig=5, seed=12, pos=(0, -.001, -.022))
+    for s in (-1, 1): box((.05, .0016, .1), (s * .055, .0895, -.035), "Paper", bev=0, rot=(0, s * 22, 0), uv=5)
+    cyl(.02, .0018, (0, .0905, -.045), "PlasticRed", bev=.0006)
 def eggshell(): lathe([(.0215 * math.sin(math.pi * i / 7) * (1 + .13 * math.cos(math.pi * i / 7)), .027 - .027 * math.cos(math.pi * i / 7)) for i in range(8)], (0, 0, 0), "Egg Shell", n=24)
 def melt(): slab(.17, .165, .0016, ["ButterMelt"] * 3, p=2.4, amp=.0002, seed=22, wob=.22, nr=8)
 
@@ -202,6 +227,7 @@ def pan():
     box((w, t, d), (0, -h, 0), "Steel", .001)
 def rail(): box((1.76, .13, .26), (0, -.07, 0), "Steel", .01, uv=1.3); box((1.7, .004, .22), (0, -.0035, 0), "SteelDark", .001)
 def full_cabbage(): slab(.144, .194, .02, ["Cabbage"] * 3, p=9, amp=.003, sig=6, pos=(0, -.025, 0)); shreds(210, .064, ["Cabbage"], -.008, .02, seed=2, dome=.016, sq=True, rz=.085)
+def full_cabbageball(): shreds(520, .11, ["Cabbage"], -.02, .03, L=(.08, .13), w=.0021, seed=7, sq=True, rz=.13)
 def full_corn():
     slab(.144, .194, .02, ["Corn"] * 3, p=9, amp=.0025, pos=(0, -.024, 0)); r = random.Random(1)
     for i in range(300): x, z = r.uniform(-.066, .066), r.uniform(-.09, .09); ball((x, -.002 + r.random() * .008 + .01 * math.cos(x * 20) * math.cos(z * 14), z), (.0058, .0046, .005), "PlasticYolk" if i % 7 else "SauceMayo", n=8)
@@ -359,7 +385,7 @@ def napkin(): box((.11, .1, .09), (0, .05, 0), "Steel", .006); box((.085, .085, 
 
 GROUPED = set()
 M = dict(hashbrown=hashbrown, chicken=chicken, tomato=tomato, fill_hashbrown=fill_hashbrown, fill_chicken=fill_chicken, fill_tomato=fill_tomato, drinktable=drinktable, cupglass=cupglass, cupfill=cupfill, cuplid=cuplid, cupstack=cupstack, can=can, cooler=cooler, coffeemaker=coffeemaker, dispenser=dispenser, timeclock=timeclock, timerack=timerack, opensign=opensign, firebox=firebox, fireknob=fireknob,
-    bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
+    bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, sauce_dome=sauce_dome, sugar_dome=sugar_dome, wrapped=wrapped, eggshell=eggshell, melt=melt,
     griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=mound("cabbage"), fill_corn=mound("corn"), fill_pickle=mound("pickle"), fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=mound("bacon"), fill_bulgogi=mound("bulgogi"),
     breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"), bottle_french=bottle("LabelFrench", "SauceFrench"), bottle_mustard=bottle("LabelMustard", "SauceMustard"), tray=tray,
     shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin)
