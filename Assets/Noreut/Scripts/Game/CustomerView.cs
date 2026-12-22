@@ -6,7 +6,7 @@ namespace Noreut
     /// <summary>실사 손님 한 명. 걸어와서 기다리다가, 기분에 따라 동작을 바꾸고 떠난다.</summary>
     public sealed class CustomerView : MonoBehaviour
     {
-        static readonly string[] People = { "f02", "f05", "f07", "f09", "f14", "m02", "m05", "m07", "m10" };
+        static readonly string[] People = { "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9" };
         static int last = -1;
         const float WalkSpeed = 1.5f;
 
@@ -25,7 +25,7 @@ namespace Noreut
             v.Order = order; v.Seat = seatIndex;
             var r = new System.Random(order.CustomerSeed);
             v.seat = new Vector3(-.88f + .44f * seatIndex, 0, 1.45f + (seatIndex % 2) * .2f);
-            v.exit = new Vector3(r.Next(2) == 0 ? -3.2f : 3.2f, 0, 2.6f);
+            v.exit = new Vector3(1.5f, 0, 5.9f); // 열린 출입문으로 드나든다
             v.transform.localPosition = v.exit;
             int who = r.Next(People.Length);
             if (who == last) who = (who + 1) % People.Length; // 같은 사람이 연달아 오지 않게

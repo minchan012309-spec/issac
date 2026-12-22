@@ -1,4 +1,5 @@
-Copyright 2018 The BM YEONSUNG Project Authors
+Copyright (c) 2024 Wanted Lab, Inc. (Wanted Sans)
+Copyright (c) 2017 IBM Corp. with Reserved Font Name "Plex" (IBM Plex Sans KR)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

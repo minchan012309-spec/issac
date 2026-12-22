@@ -1,0 +1,238 @@
+{
+ "ph_lamp": {
+  "asset": "modern_ceiling_lamp_01",
+  "materials": [
+   {
+    "name": "PH_ph_lamp_0",
+    "tex": "ph_lamp_0",
+    "nrm": "ph_lamp_0",
+    "metal": 0.311,
+    "smooth": 0.675,
+    "cut": 0,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_lamp_1",
+    "tex": "ph_lamp_1",
+    "nrm": "ph_lamp_1",
+    "metal": 0.311,
+    "smooth": 0.675,
+    "cut": 0,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_lamp_2",
+    "tex": "ph_lamp_2",
+    "nrm": "ph_lamp_2",
+    "metal": 0.311,
+    "smooth": 0.675,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_plant": {
+  "asset": "potted_plant_04",
+  "materials": [
+   {
+    "name": "PH_ph_plant_0",
+    "tex": "ph_plant_0",
+    "nrm": "ph_plant_0",
+    "metal": 0.003,
+    "smooth": 0.493,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_bigplant": {
+  "asset": "potted_plant_01",
+  "materials": [
+   {
+    "name": "PH_ph_bigplant_0",
+    "tex": "ph_bigplant_0",
+    "nrm": "ph_bigplant_0",
+    "metal": 0.554,
+    "smooth": 0.446,
+    "cut": 0.4,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_bigplant_1",
+    "tex": "ph_bigplant_1",
+    "nrm": "ph_bigplant_1",
+    "metal": 0.571,
+    "smooth": 0.429,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_table": {
+  "asset": "wooden_table_02",
+  "materials": [
+   {
+    "name": "PH_ph_table_0",
+    "tex": "ph_table_0",
+    "nrm": "ph_table_0",
+    "metal": 0.006,
+    "smooth": 0.597,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_chair": {
+  "asset": "painted_wooden_chair_01",
+  "materials": [
+   {
+    "name": "PH_ph_chair_0",
+    "tex": "ph_chair_0",
+    "nrm": "ph_chair_0",
+    "metal": 0.005,
+    "smooth": 0.478,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_clock": {
+  "asset": "wall_clock",
+  "materials": [
+   {
+    "name": "PH_ph_clock_0",
+    "tex": "ph_clock_0",
+    "nrm": "ph_clock_0",
+    "metal": 0.439,
+    "smooth": 0.629,
+    "cut": 0,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_clock_1",
+    "tex": "",
+    "nrm": "",
+    "metal": 0.002,
+    "smooth": 0.948,
+    "cut": 0,
+    "alpha": 0.3
+   }
+  ]
+ },
+ "ph_chalkboard": {
+  "asset": "standing_chalkboard_01",
+  "materials": [
+   {
+    "name": "PH_ph_chalkboard_0",
+    "tex": "ph_chalkboard_0",
+    "nrm": "ph_chalkboard_0",
+    "metal": 0.042,
+    "smooth": 0.164,
+    "cut": 0,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_chalkboard_1",
+    "tex": "ph_chalkboard_1",
+    "nrm": "ph_chalkboard_1",
+    "metal": 0.211,
+    "smooth": 0.131,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_box": {
+  "asset": "cardboard_box_01",
+  "materials": [
+   {
+    "name": "PH_ph_box_0",
+    "tex": "ph_box_0",
+    "nrm": "ph_box_0",
+    "metal": 0.002,
+    "smooth": 0.416,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_crate": {
+  "asset": "plastic_crate_02",
+  "materials": [
+   {
+    "name": "PH_ph_crate_0",
+    "tex": "ph_crate_0",
+    "nrm": "ph_crate_0",
+    "metal": 0.004,
+    "smooth": 0.341,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_board": {
+  "asset": "wooden_cutting_board",
+  "materials": [
+   {
+    "name": "PH_ph_board_0",
+    "tex": "ph_board_0",
+    "nrm": "ph_board_0",
+    "metal": 0.002,
+    "smooth": 0.172,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_food": {
+  "asset": "long_life_food",
+  "materials": [
+   {
+    "name": "PH_ph_food_0",
+    "tex": "ph_food_0",
+    "nrm": "ph_food_0",
+    "metal": 0.27,
+    "smooth": 0.681,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_cleaner": {
+  "asset": "multi_cleaner_5_litre",
+  "materials": [
+   {
+    "name": "PH_ph_cleaner_0",
+    "tex": "ph_cleaner_0",
+    "nrm": "ph_cleaner_0",
+    "metal": 0.004,
+    "smooth": 0.503,
+    "cut": 0,
+    "alpha": 1
+   }
+  ]
+ },
+ "ph_camera": {
+  "asset": "security_camera_01",
+  "materials": [
+   {
+    "name": "PH_ph_camera_0",
+    "tex": "ph_camera_0",
+    "nrm": "ph_camera_0",
+    "metal": 0.011,
+    "smooth": 0.682,
+    "cut": 0,
+    "alpha": 1
+   },
+   {
+    "name": "PH_ph_camera_1",
+    "tex": "ph_camera_1",
+    "nrm": "ph_camera_1",
+    "metal": 0.011,
+    "smooth": 0.682,
+    "cut": 0,
+    "alpha": 0.3
+   }
+  ]
+ }
+}

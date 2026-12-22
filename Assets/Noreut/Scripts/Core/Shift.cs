@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace Noreut.Core
 {
+    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 직접 뒤집고 주문이 몰린다.</summary>
+    public enum Difficulty { Easy, Normal, Hard }
+
     public enum Upgrade { Heat, Gloves, Patience, Camera }
 
     [Serializable]
@@ -51,7 +54,9 @@ namespace Noreut.Core
     /// <summary>하루 근무. 주문 생성, 인내심, 콤보, 위생, 정산을 맡는다.</summary>
     public sealed class Shift
     {
-        public const int MaxOrders = 5;
+        /// <summary>한 판은 3분을 넘기지 않는다.</summary>
+        public const float MaxSeconds = 175f;
+        public int MaxOrders => Hard ? 5 : 2;
         public readonly Career Career;
         public readonly int Day;
         public readonly float Duration;
@@ -77,11 +82,26 @@ namespace Noreut.Core
         float nextOrder = 2f;
         int number;
 
-        public Shift(Career career, int seed)
+        public readonly Difficulty Level;
+        public bool Easy => Level == Difficulty.Easy;
+        public bool Hard => Level == Difficulty.Hard;
+        /// <summary>이만큼 건네면 그날은 클리어.</summary>
+        public readonly int Goal;
+        public bool Cleared => Served >= Goal;
+        int spawned;
+
+        /// <summary>첫 토스트를 건넬 때까지 시간과 인내심이 멈추는 연습 상태.</summary>
+        public bool Tutorial { get; private set; }
+        public void EndTutorial() { if (!Tutorial) return; Tutorial = false; nextOrder = 3f; }
+
+        public Shift(Career career, int seed, bool tutorial = false, Difficulty level = Difficulty.Easy)
         {
+            Tutorial = tutorial;
             Career = career;
             Day = career.day;
-            Duration = Math.Min(240f, 150f + 10f * Day);
+            Level = level;
+            Duration = MaxSeconds;
+            Goal = Hard ? Math.Min(9, 3 + Day) : Day == 1 ? 2 : Easy ? 3 : Math.Min(5, 2 + Day / 2);
             rng = new Random(seed);
             menu = Recipe.Unlocked(Day);
             number = rng.Next(100, 400);
@@ -89,15 +109,20 @@ namespace Noreut.Core
 
         public float TimeLeft => Math.Max(0, Duration - Elapsed);
         public bool Closing => Elapsed >= Duration;
-        public bool Finished => Closing && Orders.Count == 0;
+        public bool Finished => Cleared || Closing;
         /// <summary>점심 러시. 영업 시간의 45~70% 구간.</summary>
-        public bool Rush => Day >= 2 && Elapsed > Duration * 0.45f && Elapsed < Duration * 0.7f;
+        public bool Rush => Hard && Day >= 2 && Elapsed > Duration * 0.45f && Elapsed < Duration * 0.7f;
 
         public void Tick(float dt)
         {
+            if (Tutorial)
+            {
+                if (Orders.Count == 0) Spawn();
+                return;
+            }
             Elapsed += dt;
             nextOrder -= dt;
-            if (!Closing && Orders.Count < MaxOrders && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 5f))
+            if (!Closing && Orders.Count < MaxOrders && (!Easy || spawned < Goal) && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 5f))
             {
                 Spawn();
                 nextOrder = Gap();
@@ -105,8 +130,8 @@ namespace Noreut.Core
             for (int i = Orders.Count - 1; i >= 0; i--)
             {
                 var o = Orders[i];
-                o.Patience -= dt;
-                if (o.Patience > 0) continue;
+                o.Patience = Math.Max(0, o.Patience - dt);
+                if (o.Patience > 0 || Easy) continue;
                 Orders.RemoveAt(i);
                 Lost++;
                 Combo = 0;
@@ -117,20 +142,22 @@ namespace Noreut.Core
 
         float Gap()
         {
-            float g = Math.Max(11f, 27f - 1.6f * Day);
+            if (!Hard) return 24f;
+            float g = Math.Max(10f, 21f - 1.2f * Day);
             return Rush ? g * 0.6f : g;
         }
 
         void Spawn()
         {
-            var o = new Order { Number = ++number, CustomerSeed = rng.Next(), Delivery = Day >= 2 && rng.NextDouble() < 0.35 };
+            spawned++;
+            var o = new Order { Number = ++number, CustomerSeed = rng.Next(), Delivery = Hard && Day >= 2 && rng.NextDouble() < 0.35 };
             double roll = rng.NextDouble();
-            int count = Day < 2 ? 1 : roll < 0.12 + 0.02 * Day ? 2 : 1;
-            if (Day >= 5 && roll < 0.08) count = 3;
+            int count = Day < 2 || !Hard ? 1 : roll < 0.12 + 0.02 * Day ? 2 : 1;
+            if (Hard && Day >= 5 && roll < 0.08) count = 3;
             for (int i = 0; i < count; i++)
             {
-                var line = new OrderLine { Recipe = menu[rng.Next(menu.Count)] };
-                if (Day >= 3)
+                var line = new OrderLine { Recipe = Tutorial ? menu[0] : menu[rng.Next(menu.Count)] };
+                if (Hard && Day >= 3)
                 {
                     double m = rng.NextDouble();
                     if (m < 0.12) line.Without = line.Recipe.Fillings[1 + rng.Next(line.Recipe.Fillings.Length - 1)];
@@ -140,6 +167,7 @@ namespace Noreut.Core
                 o.Lines.Add(line);
             }
             float p = (Math.Max(46f, 76f - 2.5f * Day) + 26f * (count - 1)) * Career.PatienceMul;
+            if (!Hard) p = 100f * Career.PatienceMul;
             if (o.Delivery) p *= 1.25f;
             o.MaxPatience = o.Patience = p;
             Orders.Add(o);
@@ -148,6 +176,7 @@ namespace Noreut.Core
 
         public void TouchRaw(Ingredient i)
         {
+            if (Day < 2 || !Hard) return; // 장갑 관리는 어려움 2일차부터
             if (i == Ingredient.Egg || i == Ingredient.Bacon || i == Ingredient.Bulgogi)
                 Hygiene = Math.Max(0, Hygiene - 0.09f);
         }
@@ -176,6 +205,7 @@ namespace Noreut.Core
             Sales += r.Earned;
             Views += r.Views;
             Served++;
+            EndTutorial();
 
             if (o.Complete)
             {

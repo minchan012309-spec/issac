@@ -55,13 +55,16 @@ if __name__ == "__main__":
         for o in new:
             if o.type == "MESH":
                 for sl in o.material_slots: sl.material = make(MJ[sl.material.name.split(".")[0]])
-    for q in (("m10", "idle", -.62, 1.5, 9, 40), ("f05", "angry", -.1, 1.55, 0, 60), ("m07", "idle", .36, 1.62, -4, 90), ("f14", "idle", .8, 1.45, -12, 30)): person(*q)
+    for q in (("k6", "idle", -.62, 1.5, 9, 40), ("k3", "angry", -.1, 1.55, 0, 60), ("k7", "idle", .36, 1.62, -4, 90), ("k1", "idle", .8, 1.45, -12, 30)): person(*q)
     sc.frame_set(0)
     put("hand_grip", .27, 1.06, -.12, -24, pit=-18); put("hand_open", -.30, 1.03, -.13, 26, pit=-18, sx=-1); put("spatula", .22, 1.0, -.05, -24)
     def area(p, t, e, s, c):
         l = bpy.data.lights.new("a", "AREA"); l.energy = e; l.size = s; l.color = c; o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = V(*p); o.rotation_euler = (V(*t) - V(*p)).to_track_quat("-Z", "Y").to_euler()
-    area((-.7, 2.7, -.4), (0, .9, .2), 34, .9, (1, .86, .68)); area((1.0, 2.6, .5), (.2, .9, .1), 20, .5, (1, .93, .84)); area((0, 2.4, 1.3), (0, 1.3, 1.6), 14, .8, (1, .85, .65)); area((0, 6, 3.5), (0, 1, 6), 260, 5, (.55, .68, 1))
-    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; q = w.node_tree; en = q.nodes.new("ShaderNodeTexEnvironment"); en.image = bpy.data.images.load(RES + "Textures/sky.hdr"); mp = q.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value[2] = math.radians(118.8); tc = q.nodes.new("ShaderNodeTexCoord"); q.links.new(tc.outputs["Generated"], mp.inputs[0]); q.links.new(mp.outputs[0], en.inputs[0]); q.links.new(en.outputs[0], q.nodes["Background"].inputs[0]); q.nodes["Background"].inputs[1].default_value = .42
+    area((-.7, 2.7, -.4), (0, .9, .2), 30, .9, (1, .95, .87)); area((1.0, 2.6, .5), (.2, .9, .1), 20, .5, (1, .97, .92)); area((0, 2.4, 1.3), (0, 1.3, 1.6), 12, .8, (1, .97, .92)); area((0, 6, 3.5), (0, 1, 6), 60, 5, (1, .97, .9))
+    for hx in (-1.3, 1.3):
+        for hz in (2.0, 3.6): area((hx, 2.8, hz), (hx, 0, hz), 26, .8, (1, .96, .9))
+    area((0, 2.8, -1.0), (0, 0, -1.0), 14, .8, (1, .96, .9))
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; q = w.node_tree; en = q.nodes.new("ShaderNodeTexEnvironment"); en.image = bpy.data.images.load(RES + "Textures/sky.hdr"); mp = q.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value[2] = math.radians(88); tc = q.nodes.new("ShaderNodeTexCoord"); q.links.new(tc.outputs["Generated"], mp.inputs[0]); q.links.new(mp.outputs[0], en.inputs[0]); q.links.new(en.outputs[0], q.nodes["Background"].inputs[0]); q.nodes["Background"].inputs[1].default_value = 1.35
     c = bpy.data.cameras.new("c"); c.sensor_fit = "VERTICAL"; c.angle = math.radians(60); c.clip_start = .02; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o; e = (0, 1.56, -.47); a, y = math.radians(pitch), math.radians(yaw)
     o.location = V(*e); o.rotation_euler = V(math.sin(y) * math.cos(a), -math.sin(a), math.cos(y) * math.cos(a)).to_track_quat("-Z", "Y").to_euler()
     sc.render.engine = "CYCLES"; sc.cycles.samples = int(spp); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.resolution_x = int(W); sc.render.resolution_y = int(H); sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .5; sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)

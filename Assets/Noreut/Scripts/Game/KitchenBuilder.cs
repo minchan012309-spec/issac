@@ -72,9 +72,6 @@ namespace Noreut
             }
             var t = go.AddComponent<Target>();
             t.Kind = kind; t.Label = label;
-            t.Visual = go.transform.childCount > 0 ? go.transform.GetChild(0) : null;
-            // 임포터가 루트에 스케일을 넣었을 수 있으니 1이 아닌 비주얼은 건드리지 않는다.
-            if (t.Visual && (t.Visual.localScale - Vector3.one).sqrMagnitude > 1e-4f) t.Visual = null;
             return t;
         }
 
@@ -92,24 +89,32 @@ namespace Noreut
         static void Lights(Transform root)
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.42f, .44f, .52f);
-            RenderSettings.ambientEquatorColor = new Color(.40f, .34f, .29f);
-            RenderSettings.ambientGroundColor = new Color(.20f, .15f, .12f);
+            RenderSettings.ambientSkyColor = new Color(.66f, .72f, .80f);
+            RenderSettings.ambientEquatorColor = new Color(.56f, .54f, .50f);
+            RenderSettings.ambientGroundColor = new Color(.32f, .29f, .25f);
             RenderSettings.skybox = Lib.Mat("Sky");
 
-            Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .86f, .68f), 26, 85, true);
-            Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .93f, .84f), 13, 80, true);
-            Spot(root, "CustomerLight", new Vector3(0, 2.55f, .55f), new Vector3(0, 1.3f, 1.7f), new Color(1, .84f, .64f), 14, 110, false);
-            var dusk = new GameObject("Dusk").AddComponent<Light>();
-            dusk.transform.SetParent(root, false);
-            dusk.type = LightType.Directional; dusk.color = new Color(.52f, .64f, 1f); dusk.intensity = .55f;
-            dusk.transform.rotation = Quaternion.Euler(42, 155, 0);
-            dusk.shadows = LightShadows.Soft;
+            Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .95f, .87f), 22, 85, true);
+            Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .97f, .92f), 11, 80, true);
+            Spot(root, "CustomerLight", new Vector3(0, 2.55f, .55f), new Vector3(0, 1.3f, 1.7f), new Color(1, .97f, .92f), 12, 110, false);
+            // 매장 천장 조명. 실시간 그림자는 주방 조명만 만든다.
+            foreach (var at in new[] { new Vector3(0, 2.5f, -1.1f), new Vector3(-1.3f, 2.6f, 2f), new Vector3(1.3f, 2.6f, 2f), new Vector3(-1.3f, 2.6f, 3.6f), new Vector3(1.3f, 2.6f, 3.6f) })
+            {
+                var l = new GameObject("CeilingLight").AddComponent<Light>();
+                l.transform.SetParent(root, false); l.transform.localPosition = at;
+                l.type = LightType.Point; l.color = new Color(1, .96f, .9f); l.intensity = 2.6f; l.range = 4.2f;
+            }
+
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.transform.SetParent(root, false);
+            sun.type = LightType.Directional; sun.color = new Color(1f, .96f, .88f); sun.intensity = 1.5f;
+            sun.transform.rotation = Quaternion.Euler(42, 155, 0);
+            sun.shadows = LightShadows.Soft;
 
             var probe = new GameObject("Reflection").AddComponent<ReflectionProbe>();
             probe.transform.SetParent(root, false);
-            probe.transform.localPosition = new Vector3(0, 1.5f, .1f);
-            probe.size = new Vector3(8, 6, 8);
+            probe.transform.localPosition = new Vector3(0, 1.5f, .3f);
+            probe.size = new Vector3(5.6f, 3.2f, 9.4f); probe.center = new Vector3(0, 0, 1.1f); probe.boxProjection = true;
             probe.resolution = 256; probe.hdr = true;
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;

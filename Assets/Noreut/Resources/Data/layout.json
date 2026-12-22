@@ -10,6 +10,15 @@
    "scale": 1
   },
   {
+   "name": "BackRoom",
+   "model": "backroom",
+   "x": 0,
+   "y": 0,
+   "z": -1.72,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
    "name": "Counter",
    "model": "counter",
    "x": 0,
@@ -200,7 +209,7 @@
   },
   {
    "name": "Board",
-   "model": "board",
+   "model": "ph_board",
    "x": 0.82,
    "y": 0.9,
    "z": 0.0,
@@ -222,7 +231,7 @@
    "x": 0.62,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 0,
+   "yaw": 29,
    "scale": 1
   },
   {
@@ -231,7 +240,7 @@
    "x": 0.72,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 0,
+   "yaw": 32,
    "scale": 1
   },
   {
@@ -240,7 +249,7 @@
    "x": 0.82,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 0,
+   "yaw": 35,
    "scale": 1
   },
   {
@@ -249,7 +258,7 @@
    "x": 0.92,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 0,
+   "yaw": 38,
    "scale": 1
   },
   {
@@ -258,7 +267,7 @@
    "x": 1.02,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 0,
+   "yaw": 40,
    "scale": 1
   },
   {
@@ -317,12 +326,12 @@
   },
   {
    "name": "Plant",
-   "model": "plant",
+   "model": "ph_plant",
    "x": 1.0,
    "y": 1.188,
    "z": 0.92,
    "yaw": 0,
-   "scale": 1
+   "scale": 0.8
   },
   {
    "name": "Napkin",
@@ -353,7 +362,7 @@
   },
   {
    "name": "Lamp1",
-   "model": "lamp",
+   "model": "ph_lamp",
    "x": -0.62,
    "y": 1.95,
    "z": 0.88,
@@ -362,7 +371,7 @@
   },
   {
    "name": "Lamp2",
-   "model": "lamp",
+   "model": "ph_lamp",
    "x": 0.0,
    "y": 1.95,
    "z": 0.88,
@@ -371,7 +380,7 @@
   },
   {
    "name": "Lamp3",
-   "model": "lamp",
+   "model": "ph_lamp",
    "x": 0.62,
    "y": 1.95,
    "z": 0.88,
@@ -381,20 +390,218 @@
   {
    "name": "Sign",
    "model": "sign",
-   "x": 0,
-   "y": 2.63,
-   "z": 0.92,
+   "x": -0.23,
+   "y": 2.7,
+   "z": 4.8,
    "yaw": 0,
-   "scale": 1
+   "scale": 0.8
   },
   {
    "name": "MenuBoard",
    "model": "menuboard",
-   "x": -1.25,
-   "y": 1.75,
-   "z": 1.0,
-   "yaw": -24,
-   "scale": 0.72
+   "x": -1.665,
+   "y": 1.78,
+   "z": 0.02,
+   "yaw": -90,
+   "scale": 0.95
+  },
+  {
+   "name": "Deco1",
+   "model": "ph_table",
+   "x": -1.86,
+   "y": 0,
+   "z": 2.45,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Deco2",
+   "model": "ph_chair",
+   "x": -1.16,
+   "y": 0,
+   "z": 2.45,
+   "yaw": 81.45,
+   "scale": 1
+  },
+  {
+   "name": "Deco3",
+   "model": "ph_table",
+   "x": -1.86,
+   "y": 0,
+   "z": 3.4,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Deco4",
+   "model": "ph_chair",
+   "x": -1.16,
+   "y": 0,
+   "z": 3.4,
+   "yaw": 90.0,
+   "scale": 1
+  },
+  {
+   "name": "Deco5",
+   "model": "ph_table",
+   "x": -1.86,
+   "y": 0,
+   "z": 4.3,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Deco6",
+   "model": "ph_chair",
+   "x": -1.16,
+   "y": 0,
+   "z": 4.3,
+   "yaw": 98.1,
+   "scale": 1
+  },
+  {
+   "name": "Deco7",
+   "model": "ph_plant",
+   "x": -1.98,
+   "y": 0.73,
+   "z": 2.45,
+   "yaw": 40,
+   "scale": 0.6
+  },
+  {
+   "name": "Deco8",
+   "model": "ph_plant",
+   "x": -1.98,
+   "y": 0.73,
+   "z": 4.3,
+   "yaw": 120,
+   "scale": 0.6
+  },
+  {
+   "name": "Deco9",
+   "model": "ph_bigplant",
+   "x": 2.28,
+   "y": 0,
+   "z": 4.4,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Deco10",
+   "model": "ph_clock",
+   "x": 1.62,
+   "y": 2.56,
+   "z": 4.8,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Deco11",
+   "model": "ph_chalkboard",
+   "x": 2.2,
+   "y": 0,
+   "z": 3.2,
+   "yaw": 38,
+   "scale": 1
+  },
+  {
+   "name": "Deco12",
+   "model": "ph_camera",
+   "x": -2.5,
+   "y": 2.45,
+   "z": 4.6,
+   "yaw": 40,
+   "scale": 1
+  },
+  {
+   "name": "Deco13",
+   "model": "ph_crate",
+   "x": -0.48,
+   "y": 0.464,
+   "z": -1.8,
+   "yaw": 183,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco14",
+   "model": "ph_crate",
+   "x": 0.1,
+   "y": 0.464,
+   "z": -1.8,
+   "yaw": 176,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco15",
+   "model": "ph_box",
+   "x": -0.5,
+   "y": 0.934,
+   "z": -1.8,
+   "yaw": 185,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco16",
+   "model": "ph_box",
+   "x": -0.12,
+   "y": 0.934,
+   "z": -1.8,
+   "yaw": 173,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco17",
+   "model": "ph_cleaner",
+   "x": 0.26,
+   "y": 0.934,
+   "z": -1.8,
+   "yaw": 190,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco18",
+   "model": "ph_food",
+   "x": -0.38,
+   "y": 1.404,
+   "z": -1.8,
+   "yaw": 184,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco19",
+   "model": "ph_box",
+   "x": 0.2,
+   "y": 1.404,
+   "z": -1.8,
+   "yaw": 183,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco20",
+   "model": "ph_box",
+   "x": -0.5,
+   "y": 1.874,
+   "z": -1.8,
+   "yaw": 176,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco21",
+   "model": "ph_box",
+   "x": -0.1,
+   "y": 1.874,
+   "z": -1.8,
+   "yaw": 186,
+   "scale": 0.9
+  },
+  {
+   "name": "Deco22",
+   "model": "ph_crate",
+   "x": 0.26,
+   "y": 1.874,
+   "z": -1.8,
+   "yaw": 180,
+   "scale": 0.9
   }
  ]
 }

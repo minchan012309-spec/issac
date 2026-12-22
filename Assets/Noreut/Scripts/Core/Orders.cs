@@ -18,8 +18,8 @@ namespace Noreut.Core
 
         public static readonly Recipe[] Menu =
         {
-            new Recipe("노릇 기본", 3200, 1, Ingredient.Egg, Ingredient.Cabbage, Ingredient.SweetSauce),
-            new Recipe("햄치즈 노릇", 3900, 1, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.SweetSauce),
+            new Recipe("기본 토스트", 3200, 1, Ingredient.Egg, Ingredient.Cabbage, Ingredient.SweetSauce),
+            new Recipe("햄치즈 토스트", 3900, 1, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.SweetSauce),
             new Recipe("옛날 시장통", 3500, 2, Ingredient.Egg, Ingredient.Cabbage, Ingredient.Ketchup, Ingredient.Sugar),
             new Recipe("베이컨 브런치", 4600, 3, Ingredient.Egg, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Mayo),
             new Recipe("콘치즈 폭탄", 4400, 4, Ingredient.Egg, Ingredient.Corn, Ingredient.Cheese, Ingredient.Mayo, Ingredient.Sugar),

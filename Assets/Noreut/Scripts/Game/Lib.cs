@@ -19,7 +19,7 @@ namespace Noreut
             string key = typeof(T).Name + path;
             if (cache.TryGetValue(key, out var o) && o) return (T)o;
             var a = Resources.Load<T>(path);
-            if (!a) Debug.LogError($"[노릇] 리소스를 찾을 수 없음: {path}");
+            if (!a) Debug.LogError($"[토스트게임] 리소스를 찾을 수 없음: {path}");
             cache[key] = a;
             return a;
         }
@@ -89,17 +89,6 @@ namespace Noreut
         public Core.Ingredient Ingredient;
         public int Index;
         public string Label;
-        public Transform Visual;
-        float bump;
-
-        public void Hover() => bump = 1f;
-
-        void Update()
-        {
-            if (!Visual) return;
-            bump = Mathf.MoveTowards(bump, 0, Time.unscaledDeltaTime * 8f);
-            Visual.localScale = Vector3.Lerp(Visual.localScale, Vector3.one * (1f + .05f * Mathf.Min(1, bump * 2)), Time.unscaledDeltaTime * 18f);
-        }
     }
 
     public static class Ease

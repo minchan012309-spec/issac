@@ -10,8 +10,8 @@ namespace Noreut
         struct Job { public Vector3 At; public Action Do; }
         sealed class Arm { public Transform T; public GameObject Open, Grip; public float Side; public Vector3 Pos; public Vector3 Vel; }
 
-        const int MaxQueue = 6;
-        readonly Queue<Job> queue = new Queue<Job>();
+        const int MaxQueue = 8;
+        readonly List<Job> queue = new List<Job>();
         readonly Arm[] arms = new Arm[2];
         Transform cam;
         Job job;
@@ -23,6 +23,8 @@ namespace Noreut
         Quaternion heldRot = Quaternion.identity;
         Vector3 heldOffset;
         public float Speed = 1f;
+        /// <summary>지금 움직이는 손끝 위치.</summary>
+        public Vector3 Tip { get { var a = busy ?? arms[1]; return a.T.position + a.T.forward * .1f; } }
         public bool Busy => busy != null || queue.Count > 0;
 
         public static Hands Create(Transform cam)
@@ -52,9 +54,12 @@ namespace Noreut
         public bool Reach(Vector3 at, Action action)
         {
             if (queue.Count >= MaxQueue) return false;
-            queue.Enqueue(new Job { At = at, Do = action });
+            queue.Add(new Job { At = at, Do = action });
             return true;
         }
+
+        /// <summary>지금 동작에 바로 이어지는 동작. 집은 재료를 내려놓을 때 쓴다.</summary>
+        public void Then(Vector3 at, Action action) => queue.Insert(0, new Job { At = at, Do = action });
 
         public void Clear() { queue.Clear(); busy = null; }
 
@@ -82,7 +87,7 @@ namespace Noreut
             bob += Time.deltaTime * 1.8f;
             if (busy == null && queue.Count > 0)
             {
-                job = queue.Dequeue();
+                job = queue[0]; queue.RemoveAt(0);
                 // 물건을 든 오른손을 쓰되, 왼쪽 멀리 있는 재료는 빈 왼손으로 집는다.
                 busy = job.At.x < -.45f ? arms[0] : arms[1];
                 from = busy.Pos; t = 0; acted = false;

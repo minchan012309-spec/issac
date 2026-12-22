@@ -22,7 +22,7 @@ namespace Noreut.EditorTools
             EditorApplication.delayCall += () => { if (!Application.isBatchMode && !File.Exists(ScenePath)) Run(); };
         }
 
-        [MenuItem("노릇/프로젝트 다시 설정")]
+        [MenuItem("토스트게임/프로젝트 다시 설정")]
         public static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -34,9 +34,9 @@ namespace Noreut.EditorTools
             BuildScene();
             AssetDatabase.SaveAssets();
 #if !ENABLE_LEGACY_INPUT_MANAGER
-            Debug.LogError("[노릇] Project Settings > Player > Active Input Handling을 'Both' 또는 'Input Manager (Old)'로 바꿔 주세요.");
+            Debug.LogError("[토스트게임] Project Settings > Player > Active Input Handling을 'Both' 또는 'Input Manager (Old)'로 바꿔 주세요.");
 #endif
-            Debug.Log("[노릇] 준비 끝. 재생 버튼을 누르세요.");
+            Debug.Log("[토스트게임] 준비 끝. 재생 버튼을 누르세요.");
         }
 
         static void SetupPipeline()
@@ -97,7 +97,7 @@ namespace Noreut.EditorTools
         static void Set(SerializedObject so, string path, Action<SerializedProperty> set)
         {
             var p = so.FindProperty(path);
-            if (p != null) set(p); else Debug.LogWarning($"[노릇] 이 URP 버전에는 {path} 설정이 없어 건너뜀");
+            if (p != null) set(p); else Debug.LogWarning($"[토스트게임] 이 URP 버전에는 {path} 설정이 없어 건너뜀");
         }
 
         static void SetupMaterials()
@@ -132,7 +132,7 @@ namespace Noreut.EditorTools
                 EditorUtility.SetDirty(m);
             }
             var sky = GetMat("Sky", Shader.Find("Skybox/Panoramic"));
-            sky.SetTexture("_MainTex", Tex("sky")); sky.SetFloat("_Rotation", 61); sky.SetFloat("_Exposure", .5f);
+            sky.SetTexture("_MainTex", Tex("sky")); sky.SetFloat("_Rotation", 92); sky.SetFloat("_Exposure", 1.35f);
             sky.SetFloat("_Mapping", 1); sky.SetFloat("_ImageType", 0); sky.DisableKeyword("_MAPPING_6_FRAMES_LAYOUT");
             EditorUtility.SetDirty(sky);
             var unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -161,7 +161,7 @@ namespace Noreut.EditorTools
                 var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Noreut/Resources/Textures/{n}.{ext}");
                 if (t) return t;
             }
-            Debug.LogWarning("[노릇] 텍스처 없음: " + n);
+            Debug.LogWarning("[토스트게임] 텍스처 없음: " + n);
             return null;
         }
         static void Key(Material m, string k, bool on) { if (on) m.EnableKeyword(k); else m.DisableKeyword(k); }
@@ -179,8 +179,9 @@ namespace Noreut.EditorTools
 
         static void SetupPlayer()
         {
-            PlayerSettings.productName = "노릇: 1인칭 토스트 알바";
-            PlayerSettings.companyName = "Noreut";
+            PlayerSettings.productName = "꿈꾸던 순채가 되었나요";
+            PlayerSettings.companyName = "Noreut"; PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.runInBackground = true; PlayerSettings.resizableWindow = true; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080;
             var icon = Tex("icon");
@@ -188,7 +189,7 @@ namespace Noreut.EditorTools
         }
 
         /// <summary>카메라, 후처리, Game만 담은 씬. 가게는 재생할 때 KitchenBuilder가 조립한다.</summary>
-        [MenuItem("노릇/씬 다시 만들기")]
+        [MenuItem("토스트게임/씬 다시 만들기")]
         public static void BuildScene()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -209,20 +210,21 @@ namespace Noreut.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        [MenuItem("노릇/Windows 빌드")]
-        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/Noreut.exe");
-        [MenuItem("노릇/Mac 빌드")]
-        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "Builds/Mac/Noreut.app");
+        [MenuItem("토스트게임/Windows 빌드")]
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/Soonchae.exe");
+        [MenuItem("토스트게임/Mac 빌드")]
+        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "Builds/Mac/Soonchae.app");
         static void Build(BuildTarget t, string path)
         {
             var r = BuildPipeline.BuildPlayer(new[] { ScenePath }, path, t, BuildOptions.None);
-            Debug.Log($"[노릇] 빌드 {r.summary.result}: {path}");
+            Debug.Log($"[토스트게임] 빌드 {r.summary.result}: {path}");
         }
     }
 
     /// <summary>생성된 에셋의 임포트 옵션을 고정한다.</summary>
     sealed class ImportRules : AssetPostprocessor
     {
+        public override uint GetVersion() => 3; // 규칙이 바뀌면 올려서 다시 임포트되게 한다
         bool Mine => assetPath.StartsWith("Assets/Noreut/Resources/");
 
         void OnPreprocessTexture()
@@ -232,7 +234,8 @@ namespace Noreut.EditorTools
             string n = Path.GetFileNameWithoutExtension(assetPath);
             if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap;
             t.anisoLevel = 8; t.mipmapEnabled = n != "sky"; t.maxTextureSize = 2048;
-            t.alphaIsTransparency = n == "smoke" || n == "glow";
+            t.alphaIsTransparency = n == "smoke" || n == "glow" || n == "logo";
+            if (n == "logo") { t.npotScale = TextureImporterNPOTScale.None; t.mipmapEnabled = false; }
             t.textureCompression = TextureImporterCompression.CompressedHQ;
         }
 
@@ -243,6 +246,7 @@ namespace Noreut.EditorTools
             bool person = Path.GetFileName(assetPath).StartsWith("person_");
             m.animationType = person ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None; m.importAnimation = person; m.importCameras = false; m.importLights = false;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            m.isReadable = true; // 윤곽선용 법선을 계산하려면 메시를 읽을 수 있어야 한다
             m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.CalculateMikk;
         }
 

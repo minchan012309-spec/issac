@@ -43,11 +43,11 @@ namespace Noreut.Core
         {
             switch (i)
             {
-                case Ingredient.Bread: return 6f;
-                case Ingredient.Egg: return 7f;
-                case Ingredient.Ham: return 5f;
-                case Ingredient.Bacon: return 7f;
-                case Ingredient.Bulgogi: return 8f;
+                case Ingredient.Bread: return 4f;
+                case Ingredient.Egg: return 4.5f;
+                case Ingredient.Ham: return 3.5f;
+                case Ingredient.Bacon: return 4.5f;
+                case Ingredient.Bulgogi: return 5f;
                 default: return 0f;
             }
         }
@@ -101,6 +101,16 @@ namespace Noreut.Core
             float rate = heat / Food.SecondsPerSide(Kind);
             if (Buttered) rate *= Cook[DownSide] < 1f ? 1.2f : 0.8f;
             Cook[DownSide] = Math.Min(2.2f, Cook[DownSide] + rate * dt);
+        }
+
+        /// <summary>쉬움과 보통: 다 익으면 저절로 뒤집힌다. burns면 다 익은 뒤 아주 천천히 탄다. 이번에 뒤집혔으면 true.</summary>
+        public bool TickAuto(float dt, float heat, bool burns)
+        {
+            if (DownCook < 1f) Tick(dt, heat);
+            else if (burns && UpCook >= 1f) Tick(dt, heat * .12f);
+            if (DownCook < 1f || UpCook >= 1f) return false;
+            Flip();
+            return true;
         }
 
         public void Flip() => DownSide = 1 - DownSide;

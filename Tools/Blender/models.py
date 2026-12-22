@@ -158,7 +158,7 @@ def bread(): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], p=5, amp=.00025
 def egg(): slab(.146, .142, .013, ["EggA", "EggB", "EggA"], p=4, amp=.0009, sig=6, seed=4, wob=.07)
 def ham(): slab(.136, .136, .0055, ["HamA", "HamB", "HamRim"], p=2, amp=.0003, sig=12, seed=5)
 def bacon():
-    for i in range(3): slab(.15, .04, .004, ["BaconA", "BaconB", "BaconA"], p=9, amp=.0004, sig=8, seed=6 + i, wave=lambda x, z, i=i: .0045 * math.sin(x * 95 + i * 2) + .0045, pos=(0, 0, (i - 1) * .043), wob=.05, rot=i - 1)
+    for i in range(3): slab(.152, .05, .004, ["BaconA", "BaconB", "BaconA"], p=9, amp=.0004, sig=8, seed=6 + i, wave=lambda x, z, i=i: .0045 * math.sin(x * 95 + i * 2) + .0045, pos=(0, 0, (i - 1) * .043), wob=.03, rot=(i - 1) * 1.5)
 def bulgogi():
     slab(.13, .13, .009, ["BulgogiA", "BulgogiB", "BulgogiA"], p=3, amp=.0012, sig=4, seed=9, wob=.12)
     shreds(46, .054, ["BulgogiA"], .008, .008, L=(.03, .055), w=.0062, seed=3, flat=.4, n=6)
@@ -245,22 +245,45 @@ def glovebox(): box((.23, .085, .125), (0, .0425, 0), "PlasticWhite", .004); qua
 def trash(): lathe([(0, 0), (.1, 0), (.105, .01), (.125, .32), (.13, .325), (.13, .335), (.12, .335), (.1, .03), (0, .03)], (0, 0, 0), "PlasticBlack"); lathe([(.126, .3), (.134, .335), (.128, .345), (.118, .33)], (0, 0, 0), "PlasticYolk")
 def tablet(): box((.2, .25, .012), (0, .15, 0), "PlasticBlack", .006, rot=(-14, 0, 0)); quad(.184, .232, (0, .15 - .0015, -.0068), "Tablet", rot=(-14, 0, 0)); box((.12, .012, .11), (0, .006, .03), "Steel", .004); box((.03, .12, .012), (0, .07, .035), "Steel", .003, rot=(18, 0, 0))
 def printer(): box((.13, .1, .15), (0, .05, 0), "PlasticBlack", .012); box((.09, .004, .03), (0, .1005, -.03), "SteelDark", .001); quad(.076, .09, (0, .142, -.03), "PaperPlain", rot=(12, 0, 0)); box((.02, .006, .008), (.045, .08, -.076), "PlasticYolk", .002)
-def shelf(): box((2.3, .035, .3), (0, 0, 0), "Wood", .008, uv=1.); [box((.035, .2, .22), (x, -.115, 0), "Steel", .004) for x in (-1.05, 1.05)]
+def shelf(): box((3.44, .035, .36), (0, 0, .03), "Wood", .008, uv=1.); box((3.44, .02, .3), (0, -.026, .03), "SteelDark", .004)
 def bag(): box((.17, .22, .1), (0, .11, 0), "Cardboard", .003, taper=.97); quad(.13, .13, (0, .11, -.0508), "Paper"); [tube([(-.035, .215, z), (-.033, .255, z), (0, .268, z), (.033, .255, z), (.035, .215, z)], .0035, "Cardboard") for z in (-.03, .03)]
 def cup(): lathe([(0, 0), (.028, 0), (.03, .003), (.04, .105), (.042, .108), (.038, .108), (.029, .01), (0, .01)], (0, 0, 0), "PlasticWhite"); lathe([(.0425, .106), (.043, .114), (.038, .118), (0, .118)], (0, 0, 0), "PlasticRed"); curved_label(.036, .05, .03, 90, "Paper")
 def lamp(): cyl(.004, .9, (0, .15, 0), "PlasticBlack", bev=.001, n=10); lathe([(.02, .16), (.03, .15), (.045, .12), (.13, .03), (.135, 0), (.128, 0), (.04, .115), (0, .12)], (0, 0, 0), "PlasticYolk"); ball((0, .035, 0), .038, "Lamp")
 def sign(): box((2.2, .5, .07), (0, 0, 0), "WoodDark", .012, uv=.9); quad(2.06, .43, (0, 0, -.037), "Sign")
-def menuboard(): box((.86, .86, .04), (0, 0, 0), "Wood", .01, uv=1.4); quad(.79, .79, (0, 0, -.0215), "Menu")
+def menuboard(): box((1.52, .87, .035), (0, 0, 0), "PlasticBlack", .008); quad(1.48, .838, (0, 0, -.0185), "Menu")
 def hood():
     vs = [(-.75, 0, -.3), (.75, 0, -.3), (.75, 0, .3), (-.75, 0, .3), (-.4, .35, -.05), (.4, .35, -.05), (.4, .35, .3), (-.4, .35, .3)]
     boxuv(recalc(mesh("hood", vs, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (0, 1, 2, 3)], "Steel", smooth=False))); box((1.52, .05, .62), (0, 0, 0), "Steel", .008); box((.8, .7, .35), (0, .65, .125), "Steel", .01)
 def room():
-    for s in (-1, 1): box((.12, 3., 4.2), (s * 1.75, 1.5, .0), "Tile", 0, uv=.8); box((.3, 3., .14), (s * 1.62, 1.5, 1.02), "Brick", .01, uv=.75)
-    box((3.6, .5, .14), (0, 2.65, 1.02), "Brick", .01, uv=.75); box((3.7, .1, 4.2), (0, -.05, 0), "Floor", 0, uv=.3); box((3.7, .1, 3.2), (0, 2.95, -.55), "Wall", 0); box((3.6, 3, .1), (0, 1.5, -2.05), "Tile", 0, uv=.8)
-    for i in range(14):  # 차양
-        vs = []; x = -1.82 + i * .26
-        for t in range(9): a = t / 8; vs += [(x, 2.5 - .32 * a * a, 1.1 + .62 * a), (x + .26, 2.5 - .32 * a * a, 1.1 + .62 * a)]
-        fs = [(2*t, 2*t+1, 2*t+3, 2*t+2) for t in range(8)] + [(2*t+2, 2*t+3, 2*t+1, 2*t) for t in range(0)]; o = mesh("awning", vs, fs, "PlasticYolk" if i % 2 else "PlasticWhite"); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.solidify(b, geom=b.faces[:], thickness=.012); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free()
+    """실내 매장. z<1은 주방, 그 앞은 손님 홀, 끝은 통유리 출입구다."""
+    W, Z = 2.7, 4.9
+    box((2 * W + .2, .1, Z + 2.3), (0, -.05, (Z - 2.1) / 2), "Floor", 0, uv=.3); box((2 * W + .2, .1, Z + 2.3), (0, 2.95, (Z - 2.1) / 2), "Ceiling", 0)
+    for s in (-1, 1):
+        box((.12, 3., 3.0), (s * 1.75, 1.5, -.55), "Tile", 0, uv=.8); box((W - 1.69, 3., .1), (s * (W + 1.69) / 2, 1.5, .96), "Plaster", 0)  # 주방 옆벽과 홀로 꺾이는 벽
+        box((.1, 3., Z - .9), (s * (W + .05), 1.5, (Z + .95) / 2), "Plaster", 0); box((.03, 1.0, Z - 1.0), (s * (W - .015), .5, (Z + 1.0) / 2), "Wood", .004, uv=.7); box((.045, .05, Z - 1.0), (s * (W - .02), 1.02, (Z + 1.0) / 2), "WoodDark", .006, uv=.7)
+        box((W - 1.69, 1.0, .03), (s * (W + 1.69) / 2, .5, 1.025), "Wood", .004, uv=.7); box((W - 1.69, .05, .045), (s * (W + 1.69) / 2, 1.02, 1.03), "WoodDark", .006, uv=.7)
+    box((2 * W, 3, .1), (0, 1.5, -2.05), "Tile", 0, uv=.8)
+    # 주문 카운터 앞판
+    box((3.42, 1.13, .05), (0, .57, 1.0), "Wood", .006, uv=.7); box((3.42, .1, .06), (0, .05, 1.005), "SteelDark", .004); [box((.02, 1.0, .012), (-1.62 + i * .108, .62, 1.03), "WoodDark", .003, uv=1.) for i in range(31)]
+    # 통유리와 출입문. 문은 바깥으로 열려 있다.
+    F = "PlasticBlack"; box((2 * W, .42, .12), (0, 2.71, Z), "Plaster", 0); box((2 * W, .07, .1), (0, 2.47, Z), F, .006); X = (-W + .03, -1.42, -.18, .96, 2.06, W - .03)
+    for x in X: box((.06, 2.46, .1), (x, 1.23, Z), F, .006)
+    for a, b in ((0, 1), (1, 2), (2, 3), (4, 5)): c, w = (X[a] + X[b]) / 2, X[b] - X[a] - .06; box((w, .34, .09), (c, .17, Z), "WoodDark", .006, uv=.7); box((w, .05, .1), (c, .36, Z), F, .004); quad(w, 2.06, (c, 1.41, Z), "Glass")
+    for q in (.05, 2.35): box((.05, .09, 1.0), (2.06, q, Z + .55), F, .006)
+    for q in (.08, 1.02): box((.05, 2.38, .07), (2.06, 1.2, Z + q), F, .006)
+    quad(.9, 2.2, (2.06, 1.2, Z + .55), "Glass", rot=(0, 90, 0)); tube([(2.0, .85, Z + .92), (2.0, 1.45, Z + .92)], [.014, .014], "Steel", n=12)
+    box((2 * W + 6, .1, 3.2), (0, -.06, Z + 1.7), "Plaster", 0)
+    # 천장 조명
+    for x, z in ((-1.3, 2.0), (1.3, 2.0), (-1.3, 3.6), (1.3, 3.6), (0, -.9)): box((.95, .03, .28), (x, 2.893, z), "PlasticWhite", .004); box((.89, .012, .22), (x, 2.876, z), "Panel", .002)
+    # 왼쪽 벽 자리: 긴 의자, 탁자, 의자
+    box((.46, .06, 2.7), (-W + .27, .45, 3.35), "Bench", .02); box((.42, .42, 2.66), (-W + .25, .21, 3.35), "WoodDark", .006, uv=.7); box((.09, .5, 2.7), (-W + .08, .72, 3.35), "Bench", .03)
+    # 오른쪽 벽 포스터, 왼쪽 벽 액자
+    for s, z in ((1, 1.75), (1, 2.75), (-1, 2.0), (-1, 3.7)): box((.03, .78, .62), (s * (W - .02), 1.75, z), F, .005); quad(.56, .72, (s * (W - .037), 1.75, z), "PosterA" if z in (1.75, 3.7) else "PosterB", rot=(0, s * 90, 0))
+def backroom():  # 뒷벽: 냉장고, 재료 선반, 뒷문 (앞면은 +z)
+    box((.82, 1.95, .6), (-1.22, 1.0, .02), "Steel", .012); [box((.395, 1.55, .03), (-1.22 + s * .203, 1.13, .335), "Steel", .006) for s in (-1, 1)]; [tube([(-1.22 + s * .035, .75, .385), (-1.22 + s * .035, 1.45, .385)], [.011, .011], "SteelDark", n=12) for s in (-1, 1)]; box((.78, .2, .02), (-1.22, .16, .33), "SteelDark", .004); box((.16, .05, .01), (-1.22, 1.935, .325), "Tablet", .002)
+    for y in (.45, .92, 1.39, 1.86): box((1.15, .028, .36), (-.12, y, -.08), "Wood", .004, uv=1.)
+    [box((.03, 1.95, .03), (-.12 + a * .56, .975, -.08 + b * .16), "SteelDark", .003) for a in (-1, 1) for b in (-1, 1)]
+    box((.92, 2.12, .05), (1.08, 1.06, -.12), "WoodDark", .008, uv=.9); box((.8, 2.02, .05), (1.08, 1.01, -.09), "Wood", .008, uv=.8); quad(.36, .39, (1.08, 1.5, -.062), "Staff", rot=(0, 180, 0)); lathe([(0, 0), (.025, .0), (.03, .02), (.02, .04), (0, .042)], (.76, 1.0, -.06), "Steel", rot=(90, 0, 0))
 def street():
     r = random.Random(8); box((26, .1, 12), (0, -.05, 6), "Floor", 0, uv=.25); x = -11
     while x < 11:
@@ -294,7 +317,7 @@ GROUPED = set()
 M = dict(bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
     griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=fill_cabbage, fill_corn=fill_corn, fill_pickle=fill_pickle, fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=fill_bacon, fill_bulgogi=fill_bulgogi,
     breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"),
-    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, street=street, plant=plant, napkin=napkin, hand_open=hand("open"), hand_grip=hand("grip"))
+    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin, hand_open=hand("open"), hand_grip=hand("grip"))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); tot = 0
