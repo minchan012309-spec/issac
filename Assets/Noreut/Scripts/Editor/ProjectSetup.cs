@@ -19,8 +19,12 @@ namespace Noreut.EditorTools
 
         static ProjectSetup()
         {
-            EditorApplication.delayCall += () => { if (!Application.isBatchMode && !File.Exists(ScenePath)) Run(); };
+            EditorApplication.delayCall += () => { if (!Application.isBatchMode && !UpToDate) Run(); };
         }
+
+        /// <summary>재질이나 씬 설정이 바뀌면 숫자를 올린다. 새 버전을 덮어쓴 프로젝트도 열 때 알아서 다시 설정된다.</summary>
+        const string Version = "4", Stamp = Settings + "/version.txt";
+        static bool UpToDate => File.Exists(ScenePath) && File.Exists(Stamp) && File.ReadAllText(Stamp) == Version;
 
         [MenuItem("토스트게임/프로젝트 다시 설정")]
         public static void Run()
@@ -33,6 +37,7 @@ namespace Noreut.EditorTools
             SetupPlayer();
             BuildScene();
             AssetDatabase.SaveAssets();
+            File.WriteAllText(Stamp, Version);
 #if !ENABLE_LEGACY_INPUT_MANAGER
             Debug.LogError("[토스트게임] Project Settings > Player > Active Input Handling을 'Both' 또는 'Input Manager (Old)'로 바꿔 주세요.");
 #endif

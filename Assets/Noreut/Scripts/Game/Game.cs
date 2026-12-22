@@ -198,7 +198,7 @@ namespace Noreut
             hud.ShowStep(step.at, step.text, Shift.Tutorial);
             // 도우미: 다음에 할 것이 노랗게 반짝인다. 지금 가리키는 물건이면 흰 윤곽선이 우선.
             float blink = .5f + .5f * Mathf.Sin(Time.time * 6);
-            helpLine.Style(Color.Lerp(new Color(1f, .45f, .02f), new Color(2.4f, 1.7f, .35f), blink), 3 + 4 * blink);
+            helpLine.Style(Color.Lerp(new Color(1f, .45f, .02f), new Color(1.5f, 1f, .15f), blink), 3 + 3 * blink);
             var pointing = hover ? Visible(hover) : null;
             helpLine.Show(step.at.HasValue && nextObject != pointing ? nextObject : null);
             if (Shift.Finished && !hands.Busy) EndDay();
@@ -282,7 +282,7 @@ namespace Noreut
             var info = hover ? Describe(hover) : default;
             hud.Cursor(info.text, info.can);
             var seen = hover && info.can ? Visible(hover) : null;
-            hoverLine.Style(nextObject && nextObject == seen ? new Color(2.2f, 1.6f, .4f) : new Color(1.6f, 1.6f, 1.6f), 4);
+            hoverLine.Style(nextObject && nextObject == seen ? new Color(1.3f, .85f, .12f) : new Color(1.1f, 1.1f, 1.1f), 4);
             hoverLine.Show(seen);
             if (hover && lookDelay <= 0 && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E))) Click(hover);
         }

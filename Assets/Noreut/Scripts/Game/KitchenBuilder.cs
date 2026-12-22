@@ -91,23 +91,19 @@ namespace Noreut
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(.66f, .72f, .80f);
             RenderSettings.ambientEquatorColor = new Color(.56f, .54f, .50f);
-            RenderSettings.ambientGroundColor = new Color(.32f, .29f, .25f);
+            RenderSettings.ambientGroundColor = new Color(.52f, .49f, .45f);
             RenderSettings.skybox = Lib.Mat("Sky");
 
-            Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .95f, .87f), 22, 85, true);
-            Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .97f, .92f), 11, 80, true);
-            Spot(root, "CustomerLight", new Vector3(0, 2.55f, .55f), new Vector3(0, 1.3f, 1.7f), new Color(1, .97f, .92f), 12, 110, false);
-            // 매장 천장 조명. 실시간 그림자는 주방 조명만 만든다.
-            foreach (var at in new[] { new Vector3(0, 2.5f, -1.1f), new Vector3(-1.3f, 2.6f, 2f), new Vector3(1.3f, 2.6f, 2f), new Vector3(-1.3f, 2.6f, 3.6f), new Vector3(1.3f, 2.6f, 3.6f) })
-            {
-                var l = new GameObject("CeilingLight").AddComponent<Light>();
-                l.transform.SetParent(root, false); l.transform.localPosition = at;
-                l.type = LightType.Point; l.color = new Color(1, .96f, .9f); l.intensity = 2.6f; l.range = 4.2f;
-            }
+            Spot(root, "KeyLight", new Vector3(-.75f, 2.75f, -.35f), new Vector3(.05f, .9f, .15f), new Color(1, .95f, .87f), 2.2f, 85, true);
+            Spot(root, "FillLight", new Vector3(1.1f, 2.6f, .35f), new Vector3(.45f, .9f, .1f), new Color(1, .97f, .92f), 1.1f, 80, true);
+            Spot(root, "CustomerLight", new Vector3(0, 2.55f, .4f), new Vector3(0, 1.4f, 1.7f), new Color(1, .97f, .92f), 1.6f, 110, false);
+            // 매장 천장 조명은 아래로만 비춘다. 실시간 그림자는 주방 조명만 만든다.
+            foreach (var at in new[] { new Vector3(0, 2.8f, -1.1f), new Vector3(-1.3f, 2.8f, 2f), new Vector3(1.3f, 2.8f, 2f), new Vector3(-1.3f, 2.8f, 3.6f), new Vector3(1.3f, 2.8f, 3.6f) })
+                Spot(root, "CeilingLight", at, new Vector3(at.x, 0, at.z), new Color(1, .96f, .9f), at.z < 0 ? .9f : 1.8f, 150, false);
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.transform.SetParent(root, false);
-            sun.type = LightType.Directional; sun.color = new Color(1f, .96f, .88f); sun.intensity = 1.5f;
+            sun.type = LightType.Directional; sun.color = new Color(1f, .96f, .88f); sun.intensity = 1.1f;
             sun.transform.rotation = Quaternion.Euler(42, 155, 0);
             sun.shadows = LightShadows.Soft;
 
@@ -117,9 +113,10 @@ namespace Noreut
             probe.size = new Vector3(5.6f, 3.2f, 9.4f); probe.center = new Vector3(0, 0, 1.1f); probe.boxProjection = true;
             probe.resolution = 256; probe.hdr = true;
             probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
             probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            if (Application.isPlaying) probe.RenderProbe(); // 조명과 가게가 다 놓인 뒤에 찍어야 금속이 검게 나오지 않는다
         }
 
         static void Spot(Transform root, string name, Vector3 pos, Vector3 at, Color c, float intensity, float angle, bool shadows)
@@ -137,19 +134,23 @@ namespace Noreut
         public static VolumeProfile FillProfile(VolumeProfile p)
         {
             var tone = p.Add<Tonemapping>(true); tone.mode.value = TonemappingMode.ACES;
-            var bloom = p.Add<Bloom>(true); bloom.threshold.value = 1.05f; bloom.intensity.value = .55f; bloom.scatter.value = .65f;
-            var col = p.Add<ColorAdjustments>(true); col.postExposure.value = .35f; col.contrast.value = 8; col.saturation.value = 10; col.colorFilter.value = Color.white; col.hueShift.value = 0;
+            var bloom = p.Add<Bloom>(true); bloom.threshold.value = 1.4f; bloom.intensity.value = .15f; bloom.scatter.value = .65f;
+            var col = p.Add<ColorAdjustments>(true); col.postExposure.value = .2f; col.contrast.value = 8; col.saturation.value = 10; col.colorFilter.value = Color.white; col.hueShift.value = 0;
             var vig = p.Add<Vignette>(true); vig.intensity.value = .24f; vig.smoothness.value = .5f;
             return p;
         }
 
+        /// <summary>씬에 저장된 옛 후처리 값이 남아 있어도 항상 코드의 값을 쓴다.</summary>
         public static void EnsureVolume(Transform root)
         {
-            if (UnityEngine.Object.FindFirstObjectByType<Volume>()) return;
-            var v = new GameObject("PostFX").AddComponent<Volume>();
-            v.transform.SetParent(root, false);
+            var v = UnityEngine.Object.FindFirstObjectByType<Volume>();
+            if (!v)
+            {
+                v = new GameObject("PostFX").AddComponent<Volume>();
+                v.transform.SetParent(root, false);
+            }
             v.isGlobal = true;
-            v.sharedProfile = FillProfile(ScriptableObject.CreateInstance<VolumeProfile>());
+            v.profile = FillProfile(ScriptableObject.CreateInstance<VolumeProfile>());
         }
     }
 }

@@ -48,7 +48,9 @@ namespace Noreut
         Vector3 Rest(Arm a)
         {
             var yaw = Quaternion.Euler(0, cam.eulerAngles.y * 1f, 0);
-            return cam.position + yaw * new Vector3(a.Side * .29f, -.52f + Mathf.Sin(bob + a.Side) * .004f, .30f);
+            // 아래를 볼수록 손을 몸 쪽으로 당겨 음식을 가리지 않게 한다.
+            float down = Mathf.InverseLerp(28, 55, Mathf.DeltaAngle(0, cam.eulerAngles.x));
+            return cam.position + yaw * new Vector3(a.Side * Mathf.Lerp(.29f, .37f, down), -.52f + Mathf.Sin(bob + a.Side) * .004f, Mathf.Lerp(.30f, .10f, down));
         }
 
         public bool Reach(Vector3 at, Action action)
