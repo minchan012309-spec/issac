@@ -160,10 +160,10 @@ static class CoreTests
             {
                 var s = new Shift(career, seed * 100 + d); Open(s); s.Closed += () => { while (s.NextChore.HasValue) s.Do(s.NextChore.Value); };
                 s.OrderArrived += o => Check(!o.Delivery, "쉬움에는 배달이 없다");
-                double left = -1, total = 0;
+                double left = -1, total = 0; int most = 0;
                 while (!s.Finished)
                 {
-                    s.Tick(0.1f); total += 0.1;
+                    s.Tick(0.1f); total += 0.1; most = Math.Max(most, s.Orders.Count);
                     if (s.Orders.Count == 0) continue;
                     var line = s.Orders[0].Lines.FirstOrDefault();
                     int clicks = (line == null ? 0 : 6) + 4 * s.Orders[0].Drinks.Count; // 식빵 굽기, 두 장 옮기기, 포장, 건네기, 실수 한 번
@@ -174,6 +174,7 @@ static class CoreTests
                     var who = s.Orders[0]; Pour(s, who); if (line != null) s.Serve(who, Make(line)); left = -1;
                 }
                 Check(s.Cleared && s.Lost == 0, $"쉬움 {d + 1}일차 클리어: {s.Guests}/{s.Goal}, {total:0}초");
+                Check(most == 1, "쉬움은 손님이 한 명씩만 온다");
                 slowest = Math.Max(slowest, total);
                 s.Settle();
             }

@@ -267,7 +267,7 @@ namespace Noreut
             Point();
             if (Shift.Tutorial && Input.GetKeyDown(KeyCode.Tab)) SkipTutorial();
             if (Shift.Rush && !rushAnnounced) { rushAnnounced = true; hud.Banner("러시 타임!", "주문이 몰려옵니다"); Sfx.Play("delivery", .6f, 1.1f, 0); }
-            if (!lastCall && Shift.Stage == Stage.Open && Shift.TimeLeft < Shift.LastCall) { lastCall = true; hud.Banner("마지막 주문", "이제 새 손님은 안 와요. 남기지 말고 마저 팔아요"); Sfx.Play("bell", .5f); }
+            if (!lastCall && Shift.Stage == Stage.Open && Shift.NoMoreGuests) { lastCall = true; hud.Banner("마지막 주문", "이제 새 손님은 안 와요. 남기지 말고 마저 팔아요"); Sfx.Play("bell", .5f); }
             bool chore = Shift.NextChore.HasValue;
             var step = Guide || Shift.Tutorial || chore ? NextStep() : default;
             if (step.text == null) nextObject = null;
