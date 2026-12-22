@@ -619,7 +619,7 @@ namespace Noreut
 
         static readonly string[] Levels = { "쉬움", "보통", "어려움" };
         static readonly string[] QualityInfo = { "그림자와 빛 반사를 끄고 해상도를 낮춰요. 내장 그래픽용", "그림자를 하나만 남겨요. 저사양 노트북용", "그림자와 빛 반사를 켜요", "그림자를 부드럽게, 구석 음영까지 켜요", "가장 선명해요. 좋은 그래픽 카드용" };
-        static readonly string[] LevelInfo = { "재료가 타지 않고, 손님도 떠나지 않아요", "천천히 타고, 너무 늦으면 손님이 가요", "빨리 타고, 매장과 배달 주문이 몰려요" };
+        static readonly string[] LevelInfo = { "손님이 한 명씩 오고, 재료가 타지 않아요", "천천히 타고, 너무 늦으면 손님이 가요", "빨리 타고, 매장과 배달 주문이 몰려요" };
 
         // ---------- 설정 ----------
         static readonly string[] Tabs = { "화면", "그래픽", "소리", "게임", "접근성" };

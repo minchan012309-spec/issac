@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Noreut.Core
 {
-    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고, 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 빨리 타고 주문이 몰린다.</summary>
+    /// <summary>배달은 어려움에만 있다. 쉬움: 손님이 한 명씩 오고, 타지 않고, 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 빨리 타고 주문이 몰린다.</summary>
     public enum Difficulty { Easy, Normal, Hard }
 
     public enum Upgrade { Heat, Gloves, Patience, Drinks, Decor }
@@ -65,7 +65,12 @@ namespace Noreut.Core
     {
         /// <summary>한 판은 3분을 넘기지 않는다. 쉬움에서 목표를 못 채웠을 때만 늘어난다.</summary>
         public const float MaxSeconds = 165f;
-        public int MaxOrders => Hard ? 4 : 3;
+        /// <summary>쉬움은 한 명을 다 챙겨야 다음 손님이 온다.</summary>
+        public int MaxOrders => Hard ? 4 : Easy ? 1 : 3;
+        /// <summary>쉬움에서 손님이 돌아가고 다음 손님이 올 때까지의 초.</summary>
+        public const float EasyBreath = 2f;
+        /// <summary>더 올 손님이 없는지. 쉬움은 목표를 채울 때까지 계속 온다.</summary>
+        public bool NoMoreGuests => TimeLeft < LastCall && !(Easy && !Cleared);
         /// <summary>문 닫기 이만큼 전부터는 새 손님을 받지 않는다.</summary>
         public const float LastCall = 25f;
         public readonly Career Career;
@@ -141,7 +146,7 @@ namespace Noreut.Core
             Day = career.day;
             Level = level;
             Duration = MaxSeconds;
-            Goal = 6 + (Hard ? Math.Min(2, Day / 5) : 0);
+            Goal = Easy ? 4 : 6 + (Hard ? Math.Min(2, Day / 5) : 0);
             rng = new Random(seed);
             menu = Recipe.Unlocked(Day).Where(r => !Easy || r.Fillings.Length <= 4).ToList();
             Event = Calendar.Event(Day);
@@ -169,7 +174,7 @@ namespace Noreut.Core
             }
             Elapsed += dt;
             nextOrder -= dt;
-            if ((TimeLeft >= LastCall || late && Guests + Orders.Count < Goal) && Orders.Count < MaxOrders && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 3f))
+            if ((TimeLeft >= LastCall || late && Guests + Orders.Count < Goal) && Orders.Count < MaxOrders && (nextOrder <= 0 || !Easy && Orders.Count == 0 && nextOrder < Gap() - 3f))
             {
                 Spawn();
                 nextOrder = Gap();
@@ -305,6 +310,7 @@ namespace Noreut.Core
                 r.Stars = Math.Max(1f, Math.Min(5f, 1f + avg / 100f * 3.4f + o.PatienceRatio * 0.9f));
                 stars.Add(r.Stars);
                 Orders.Remove(o);
+                if (Easy) nextOrder = EasyBreath;
             }
         }
 
