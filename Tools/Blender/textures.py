@@ -132,11 +132,13 @@ for j in range(8):
     for i in range(-1, 5): x_ = i * 256 + (128 if j % 2 else 0) + 128; center(D, (x_, j * 128 + 64), "꿈꾸던 토스트", font(HALF, 31), RED if (i + j) % 2 else COCOA)
 save("paper", worn(im, .02))
 im = Image.new("RGB", (2048, 428), COCOA); D = ImageDraw.Draw(im); center(D, (1024, 190), "꿈꾸던 토스트", font(HEAVY, 230), CREAM); center(D, (1024, 352), "주문하면 바로 굽습니다", font(BOLD, 58), YOLK); save("sign", worn(im, .01))
-menu = [("기본 토스트", "계란, 양배추, 달콤소스", "3,200"), ("햄치즈 토스트", "계란, 햄, 치즈", "3,900"), ("옛날 시장통", "계란, 양배추, 케첩, 설탕", "3,500"), ("베이컨 브런치", "계란, 베이컨, 치즈", "4,600"), ("콘치즈 폭탄", "계란, 콘샐러드, 치즈", "4,400"), ("불고기 한판", "불고기, 양배추, 피클", "5,200"), ("매콤 불베", "불고기, 베이컨, 매콤소스", "5,900"), ("다 때려넣어", "여덟 가지를 전부", "7,900")]
-im = Image.new("RGB", (2048, 1160), CREAM); D = ImageDraw.Draw(im); D.rectangle([0, 0, 760, 1160], fill=YOLK); D.text((70, 74), "오늘도\n바로 구워요", font=font(HEAVY, 122), fill=COCOA, spacing=18); photo(im, (380, 690), 690); D.text((70, 1040), "치즈, 햄, 계란 추가 700원", font=font(BOLD, 42), fill=COCOA)
+menu = [("기본 토스트", "계란, 양배추", "3,200"), ("햄치즈 토스트", "계란, 햄, 치즈", "3,900"), ("옛날 시장통", "계란, 양배추, 설탕", "3,500"), ("해시 에그", "계란, 해시브라운", "4,200"), ("베이컨 브런치", "계란, 베이컨, 치즈", "4,600"), ("토마토 모닝", "계란, 토마토, 치즈", "4,300"), ("콘치즈 폭탄", "계란, 옥수수, 치즈", "4,400"), ("불고기 한판", "불고기, 양배추, 피클", "5,200"), ("치킨 마요", "치킨, 양배추", "4,900"), ("매콤 불베", "불고기, 베이컨, 치즈", "5,900"), ("매콤 치킨", "치킨, 치즈, 피클", "5,500"), ("다 때려넣어", "있는 거 전부", "7,900")]
+im = Image.new("RGB", (2048, 1160), CREAM); D = ImageDraw.Draw(im); D.rectangle([0, 0, 560, 1160], fill=YOLK); D.text((52, 64), "오늘도\n바로 구워요", font=font(HEAVY, 92), fill=COCOA, spacing=14); photo(im, (280, 520), 500)
+D.text((52, 800), "음료", font=font(HEAVY, 58), fill=COCOA)
+for i, (n_, p_) in enumerate((("콜라", "1,500"), ("아이스커피", "2,000"), ("오렌지주스", "2,500"), ("미숫가루", "2,500"))): D.text((52, 882 + i * 60), n_, font=font(BOLD, 42), fill=COCOA); D.text((508, 882 + i * 60), p_, font=font(HALF, 42), fill=RED, anchor="ra")
 for i, (n_, d_, p_) in enumerate(menu):
-    y_ = 52 + i * 134; D.text((840, y_), n_, font=font(HALF, 56), fill=COCOA); D.text((842, y_ + 70), d_, font=font(BOLD, 32), fill=(146, 116, 94)); D.text((1975, y_ + 10), p_, font=font(HALF, 62), fill=RED, anchor="ra")
-    if i < 7: D.line([840, y_ + 121, 1975, y_ + 121], fill=(232, 218, 190), width=3)
+    x_, y_ = 610 + (i // 6) * 715, 48 + (i % 6) * 182; D.text((x_, y_), n_, font=font(HALF, 56), fill=COCOA); D.text((x_ + 2, y_ + 76), d_, font=font(BOLD, 34), fill=(146, 116, 94)); D.text((x_ + 670, y_ + 6), p_, font=font(HALF, 54), fill=RED, anchor="ra")
+    if i % 6 < 5: D.line([x_, y_ + 150, x_ + 670, y_ + 150], fill=(232, 218, 190), width=3)
 save("menu", im)
 im = Image.new("RGB", (480, 520), CREAM); D = ImageDraw.Draw(im); D.rectangle([0, 0, 480, 150], fill=(190, 48, 30)); center(D, (240, 75), "직원 전용", font(HEAVY, 88), CREAM); [center(D, (240, 225 + i * 78), t_, font(BOLD, 40), COCOA) for i, t_ in enumerate(("손 씻고 들어오기", "위생모 확인", "냉장고 문 꼭 닫기", "마감 후 불 끄기"))]; save("staff", im)
 for k, bg, fg, big, small in (("a", YOLK, COCOA, "겉은 바삭\n속은 든든", "주문하면 바로 굽습니다"), ("b", (190, 48, 30), CREAM, "아침엔\n토스트", "오전 7시부터 열어요")):
@@ -151,6 +153,17 @@ D.rectangle([18, 536, 494, 616], fill=(36, 110, 200)); center(D, (256, 576), "�
 q = np.linspace(-1, 1, 256); A, B = np.meshgrid(q, q); rad = np.hypot(A, B); sf = np.clip(1 - rad, 0, 1) ** 1.6 * (.55 + .45 * fbm(256, [22, 9])); W = np.ones((256, 256, 4)); W[..., 3] = sf; save("smoke", W)
 W = np.ones((256, 256, 4)); W[..., 3] = np.clip(1 - rad, 0, 1) ** 1.2; save("glow", W)
 
+# ---------- 새 재료, 음료, 출퇴근 ----------
+hs, hsH = strands(N, 620, (14, 26), 21, ["f1d489", "e6bd62", "f7e3aa", "dba94a"], Image.new("RGB", (N, N), (190, 140, 60))); hs = np.asarray(hs.convert("RGB")) / 255.; normal("hashbrown", hsH, 5)
+cr = fbm(N, [9, 4, 1.6]); chk = mix(hexc("e9bd74"), hexc("c98a3c"), step(.3, .7, cr)); chk = mix(chk, hexc("f7dfa8"), step(.72, .9, noise(N, 3)) * .6); normal("chicken", cr, 9); hm2 = fbm(N, [26, 9, 3])
+for i, d in enumerate(STAGES): save(f"hashbrown_{i}", grilled(mix(hexc("f6e7bb"), hs, min(.45 + d * .55, 1)), d * .85, hm2)); save(f"chicken_{i}", grilled(chk, d * .8, hm2))
+tm = mix(hexc("e2452c"), hexc("c92f1e"), noise(N, 12)); cell = step(.1, .5, np.cos(ang * 6)) * step(.25, .33, r) * (1 - step(.72, .8, r)); tm = mix(tm, hexc("f0803e"), cell * .7); tm = mix(tm, hexc("f7dd9a"), cell * step(.7, .8, noise(N, 5)) * .9); save("tomato", mix(tm, hexc("b3200f"), step(.88, .97, r)))
+im = Image.new("RGB", (512, 256), (196, 24, 28)); D = ImageDraw.Draw(im); D.rectangle([0, 0, 512, 26], fill=(205, 208, 212)); D.rectangle([0, 236, 512, 256], fill=(205, 208, 212)); [(center(D, (x_, 118), "톡콜라", font(HEAVY, 64), (255, 255, 255)), center(D, (x_, 180), "아주 차갑게", font(BOLD, 24), (255, 214, 200))) for x_ in (128, 384)]; save("can", im)
+def plate(name, t, bg, fg, size, fs): im = Image.new("RGB", size, bg); center(ImageDraw.Draw(im), (size[0] / 2, size[1] / 2 - 2), t, font(HEAVY, fs), fg); save(name, im)
+plate("label_drink", "시원한 음료", (255, 246, 226), RED, (512, 86), 58); plate("label_coffee", "아이스커피", (40, 26, 20), CREAM, (400, 120), 66); plate("label_orange", "오렌지", (255, 246, 226), (226, 104, 12), (400, 154), 92); plate("label_grain", "미숫가루", (255, 246, 226), (122, 84, 48), (400, 154), 84); plate("label_fire", "철판 불", (255, 246, 226), RED, (400, 114), 78)
+plate("label_trash", "버리는 곳", (52, 56, 60), CREAM, (480, 120), 76); plate("sign_shut", "준비중", (246, 238, 220), COCOA, (480, 260), 132); plate("sign_open", "영업중", (196, 38, 26), CREAM, (480, 260), 132)
+im = Image.new("RGB", (400, 400), (226, 229, 232)); D = ImageDraw.Draw(im); D.rounded_rectangle([24, 24, 376, 210], 18, fill=(24, 38, 30)); center(D, (200, 118), "06:40", font(HEAVY, 122), (126, 240, 150)); center(D, (200, 270), "출퇴근 기록기", font(HEAVY, 52), INK); center(D, (200, 336), "카드를 넣어 주세요", font(BOLD, 34), (110, 116, 124)); save("timeclock", im)
+
 # ---------- 재질 ----------
 mats = []
 def mat(name, color="ffffff", tex="", nrm="", metal=0., smooth=.3, bump=1., tile=1., emit=0., alpha=1., cut=0.):
@@ -159,6 +172,11 @@ mat("BreadA", tex="bread_0", nrm="bread", smooth=.12); mat("BreadB", tex="bread_
 mat("EggA", tex="egg_0", nrm="egg", smooth=.55); mat("EggB", tex="egg_0", nrm="egg", smooth=.55)
 for k, s_ in (("Ham", .5), ("Bacon", .6), ("Bulgogi", .55)):
     for ab in "AB": mat(k + ab, tex=k.lower() + "_0", nrm={"Ham": "egg", "Bacon": "bacon", "Bulgogi": "bulgogi"}[k], smooth=s_, bump=.4 if k == "Ham" else 1)
+for k in ("Hashbrown", "Chicken"):
+    for ab in "AB": mat(k + ab, tex=k.lower() + "_0", nrm=k.lower(), smooth=.35)
+mat("Tomato", tex="tomato", nrm="egg", bump=.3, smooth=.7); mat("CupClear", "eef6f8", smooth=.9, alpha=.28); mat("DrinkCoffee", "3a2013", smooth=.8); mat("DrinkOrange", "ff9a1f", smooth=.7); mat("DrinkGrain", "cbb08a", smooth=.5); mat("Can", tex="can", metal=.35, smooth=.65)
+for k, l in (("LabelDrink", "label_drink"), ("LabelCoffee", "label_coffee"), ("LabelOrange", "label_orange"), ("LabelGrain", "label_grain"), ("LabelFire", "label_fire"), ("LabelTrash", "label_trash"), ("SignShut", "sign_shut"), ("SignOpen", "sign_open")): mat(k, tex=l, smooth=.4)
+mat("TimeClock", tex="timeclock", smooth=.5, emit=.35)
 mat("HamRim", "c8706a", smooth=.45)
 mat("Cabbage", tex="cabbage", nrm="cabbage", smooth=.35); mat("Cheese", tex="cheese", smooth=.55); mat("Pickle", tex="pickle", nrm="egg", bump=.5, smooth=.65); mat("Corn", tex="corn", nrm="corn", smooth=.6)
 mat("SauceSweet", "8fae3c", smooth=.85); mat("SauceKetchup", "c21f12", smooth=.85); mat("SauceMayo", "fff1cf", smooth=.75); mat("SauceSpicy", "96170c", smooth=.85); mat("SugarGrain", "ffffff", smooth=.6)

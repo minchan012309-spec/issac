@@ -158,6 +158,10 @@ def bulgogi():
     slab(.13, .13, .009, ["BulgogiA", "BulgogiB", "BulgogiA"], p=3, amp=.0012, sig=4, seed=9, wob=.12)
     r = random.Random(3)
     for i in range(7): a = i * .9 + .3; q = .034 if i else 0; slab(.05, .026, .008, ["BulgogiA"] * 3, p=2.4, amp=.001, seed=i, pos=(math.cos(a) * q, .006, math.sin(a) * q), nr=1, na=10, rot=r.uniform(0, 360), wob=.15)
+def hashbrown(): slab(.13, .105, .014, ["HashbrownA", "HashbrownB", "HashbrownA"], p=3.2, amp=.0012, sig=4, seed=31, wob=.06)
+def chicken(): slab(.135, .13, .017, ["ChickenA", "ChickenB", "ChickenA"], p=2.6, amp=.0018, sig=4, seed=33, wob=.09)
+def tomato():
+    for i, (x, z) in enumerate([(-.034, -.032), (.034, -.03), (-.002, .036)]): slab(.072, .072, .006, ["Tomato"] * 3, p=2, amp=.0002, sig=9, seed=i, pos=(x, .001 + .003 * (i % 2), z), nr=1, na=16, rot=i * 50)
 def cheese(): slab(.142, .142, .0035, ["Cheese"] * 3, p=16, amp=.0001, droop=.012, pos=(0, .002, 0), rot=9)
 def cabbage():  # 빵 위에는 채 썬 것 몇 가닥만 올린다
     r = random.Random(1)
@@ -196,7 +200,7 @@ def pan():
     w, d, h, t = .15, .2, .07, .003
     for s in (-1, 1): box((t, h, d), (s * w / 2, -h / 2, 0), "Steel", .001); box((w, h, t), (0, -h / 2, s * d / 2), "Steel", .001); box((.012, .003, d + .022), (s * (w / 2 + .005), .001, 0), "Steel", .001); box((w + .02, .003, .012), (0, .001, s * (d / 2 + .005)), "Steel", .001)
     box((w, t, d), (0, -h, 0), "Steel", .001)
-def rail(): box((1.26, .13, .26), (0, -.07, 0), "Steel", .01, uv=1.3); box((1.2, .004, .22), (0, -.0035, 0), "SteelDark", .001)
+def rail(): box((1.76, .13, .26), (0, -.07, 0), "Steel", .01, uv=1.3); box((1.7, .004, .22), (0, -.0035, 0), "SteelDark", .001)
 def full_cabbage(): slab(.144, .194, .02, ["Cabbage"] * 3, p=9, amp=.003, sig=6, pos=(0, -.025, 0)); shreds(210, .064, ["Cabbage"], -.008, .02, seed=2, dome=.016, sq=True, rz=.085)
 def full_corn():
     slab(.144, .194, .02, ["Corn"] * 3, p=9, amp=.0025, pos=(0, -.024, 0)); r = random.Random(1)
@@ -211,6 +215,47 @@ def fill_ham():
 def full_bacon():
     for i in range(12): slab(.13, .036, .004, ["BaconA", "BaconB", "BaconA"], p=9, amp=.0004, seed=i, pos=(0, -.014 + (i // 4) * .009, -.066 + (i % 4) * .044), wave=lambda x, z, i=i: .004 * math.sin(x * 95 + i), rot=(i * 31 % 7) - 3, nr=8, na=48)
 def full_bulgogi(): slab(.144, .194, .02, ["BulgogiA"] * 3, p=9, amp=.004, sig=6, pos=(0, -.025, 0)); shreds(130, .06, ["BulgogiA"], -.008, .018, L=(.03, .055), w=.0065, seed=6, dome=.012, sq=True, rz=.08, n=6)
+def fill_hashbrown():
+    for i in range(6): slab(.12, .098, .015, ["HashbrownA", "HashbrownB", "HashbrownA"], p=3.2, amp=.001, seed=i, pos=(0, -.034 + i * .007, -.045 + i * .018), nr=1, na=16, rot=(i * 37 % 11) - 5)
+def fill_chicken():
+    for i, (x, z) in enumerate([(-.012, -.045), (.012, .045), (0, 0)]): slab(.125, .115, .02, ["ChickenA", "ChickenB", "ChickenA"], p=2.6, amp=.0018, seed=i, pos=(x, -.032 + (i == 2) * .018, z), nr=1, na=18, rot=i * 50, wob=.08)
+def fill_tomato():
+    for i in range(12): slab(.068, .068, .007, ["Tomato"] * 3, p=2, amp=.0002, seed=i, pos=(-.034 + (i % 2) * .068, -.026 + (i // 2) * .005, -.06 + (i // 2) * .024), nr=1, na=14, rot=i * 40)
+# ---------- 음료와 출퇴근 ----------
+def drinktable(): box((.42, .05, 1.16), (0, 0, 0), "Steel", .012, uv=1.1); box((.4, .86, 1.12), (.01, -.455, 0), "WallNavy", .01)
+def cupglass(): lathe([(0, 0), (.027, 0), (.03, .003), (.039, .105), (.041, .107), (.039, .109), (.0365, .105), (.028, .006), (0, .006)], (0, 0, 0), "CupClear", n=16)
+def cupfill(): lathe([(0, .006), (.0265, .006), (.034, .092), (0, .092)], (0, 0, 0), "DrinkCoffee", n=14)
+def cuplid(): lathe([(.0425, .104), (.0425, .112), (.036, .117), (0, .117)], (0, 0, 0), "PlasticWhite", n=16); tube([(.006, .02, 0), (.012, .16, .004)], .004, "PlasticRed", n=6)
+def cupstack():
+    for x, z, k in ((0, -.05, 7), (0, .05, 6)):
+        lathe([(0, 0), (.029, 0), (.032, .003), (.04, .105), (.0415, .107)], (x, 0, z), "CupClear", n=14)
+        for i in range(k): lathe([(.0385, .098 + i * .012), (.0415, .108 + i * .012), (.0405, .11 + i * .012), (.034, .1 + i * .012)], (x, 0, z), "CupClear", n=14)
+def can(): lathe([(0, 0), (.024, 0), (.031, .008), (.031, .1), (.0265, .112), (.0265, .115), (.024, .113), (0, .113)], (0, 0, 0), "Can", n=18, uvs=(1, 1))
+def cooler():
+    box((.34, .30, .02), (0, .15, .14), "PlasticRed", .006); box((.34, .03, .28), (0, .015, 0), "PlasticRed", .006); box((.34, .02, .28), (0, .30, 0), "PlasticRed", .006)
+    for s in (-1, 1): box((.02, .3, .28), (s * .165, .15, 0), "PlasticRed", .006)
+    box((.3, .006, .25), (0, .155, 0), "Steel", 0); quad(.3, .05, (0, .335, -.12), "LabelDrink", rot=(-12, 0, 0)); box((.31, .06, .01), (0, .335, -.113), "PlasticRed", .003, rot=(-12, 0, 0))
+    for y in (.031, .159):
+        for i in range(4):
+            for z in (-.075, .0): lathe([(0, 0), (.024, 0), (.031, .008), (.031, .1), (.0265, .112), (0, .113)], (-.105 + i * .07, y, z), "Can", n=9, uvs=(1, 1))
+def coffeemaker():
+    box((.24, .04, .27), (0, .02, 0), "PlasticBlack", .008); box((.24, .3, .12), (0, .17, .075), "PlasticBlack", .012); box((.24, .11, .25), (0, .325, .01), "Steel", .012); box((.12, .006, .12), (0, .042, -.065), "SteelDark", .002)
+    cyl(.016, .035, (0, .236, -.065), "SteelDark", bev=.003); quad(.15, .045, (0, .33, -.1165), "LabelCoffee"); cyl(.035, .06, (-.05, .38, .02), "Glass", n=14); cyl(.032, .045, (-.05, .381, .02), "WoodDark", n=14); cyl(.011, .012, (.085, .33, -.114), "PlasticRed", rot=(-90, 0, 0), bev=.002)
+def dispenser():
+    box((.4, .05, .27), (0, .025, 0), "Steel", .008); box((.4, .12, .16), (0, .11, .05), "Steel", .008); box((.36, .006, .1), (0, .052, -.075), "SteelDark", .002)
+    for s, m, lab in ((-1, "DrinkOrange", "LabelOrange"), (1, "DrinkGrain", "LabelGrain")):
+        x = s * .1; box((.17, .2, .2), (x, .275, .03), "CupClear", .008); box((.155, .15, .185), (x, .255, .03), m, .006); box((.18, .025, .21), (x, .385, .03), "PlasticBlack", .006)
+        box((.03, .035, .05), (x, .21, -.05), "PlasticWhite", .005); cyl(.008, .03, (x, .176, -.07), "PlasticWhite", bev=.002, n=10); quad(.13, .05, (x, .28, -.0735), lab)
+def timeclock(): box((.24, .34, .09), (0, 0, 0), "PlasticWhite", .014); quad(.2, .2, (0, .045, -.0455), "TimeClock"); box((.13, .014, .012), (0, -.09, -.045), "PlasticBlack", .002); box((.1, .13, .003), (.0, -.13, -.05), "PaperPlain", 0)
+def timerack():
+    box((.2, .34, .03), (0, 0, 0), "SteelDark", .004)
+    for i in range(4): box((.16, .055, .02), (0, -.13 + i * .08, -.02), "Steel", .002); box((.13, .06, .004), (0, -.095 + i * .08, -.018), "Paper" if i == 1 else "PaperPlain", 0)
+def opensign():
+    box((.26, .15, .012), (0, .1, 0), "WoodDark", .004)
+    for y in (0, 180): quad(.24, .13, (0, .1, -.0066 if y == 0 else .0066), "SignShut", rot=(0, y, 0))
+    box((.2, .02, .07), (0, .01, 0), "WoodDark", .004)
+def firebox(): box((.085, .055, .085), (0, .0275, 0), "SteelDark", .008); quad(.07, .02, (0, .0558, .028), "LabelFire", face="top")
+def fireknob(): cyl(.026, .018, (0, 0, 0), "PlasticBlack", bev=.004, n=18); box((.009, .012, .046), (0, .022, 0), "PlasticRed", .002)
 def mound(name):
     """bake.py가 재 둔 높이로 만든 덩어리 하나. 알갱이는 구워 둔 그림이 보여 준다."""
     def f():
@@ -247,7 +292,12 @@ def paperstack():
     r = random.Random(3)
     for i in range(5): quadbox = box((.24, .0036, .24), (r.uniform(-.003, .003), .002 + i * .0036, r.uniform(-.003, .003)), "Paper", bev=0, rot=(0, r.uniform(-2.5, 2.5), 0), uv=3.4)
 def glovebox(): box((.23, .085, .125), (0, .0425, 0), "PlasticWhite", .004); quad(.21, .072, (0, .043, -.0632), "LabelGloves"); lathe([(.03, .0), (.024, .002), (0, .002)], (0, .086, 0), "PlasticBlack"); shreds(9, .018, ["Glove"], .088, .012, L=(.03, .05), w=.008, seed=2)
-def trash(): lathe([(0, 0), (.1, 0), (.105, .01), (.125, .32), (.13, .325), (.13, .335), (.12, .335), (.1, .03), (0, .03)], (0, 0, 0), "PlasticBlack"); lathe([(.126, .3), (.134, .335), (.128, .345), (.118, .33)], (0, 0, 0), "PlasticYolk")
+def trash():
+    """벽에 매립한 투입구. 앞면이 -z."""
+    w, h = .36, .26
+    for sx in (-1, 1): box((.03, h, .03), (sx * (w - .03) / 2, 0, -.01), "Steel", .004)
+    for sy in (-1, 1): box((w, .03, .03), (0, sy * (h - .03) / 2, -.01), "Steel", .004)
+    quad(w - .06, h - .06, (0, 0, .0), "PlasticBlack"); box((w - .07, .1, .008), (0, .045, -.012), "SteelDark", .002, rot=(14, 0, 0)); quad(.2, .05, (0, .046, -.0215), "LabelTrash", rot=(14, 0, 0))
 def tablet(): box((.2, .25, .012), (0, .15, 0), "PlasticBlack", .006, rot=(-14, 0, 0)); quad(.184, .232, (0, .15 - .0015, -.0068), "Tablet", rot=(-14, 0, 0)); box((.12, .012, .11), (0, .006, .03), "Steel", .004); box((.03, .12, .012), (0, .07, .035), "Steel", .003, rot=(18, 0, 0))
 def printer(): box((.13, .1, .15), (0, .05, 0), "PlasticBlack", .012); box((.09, .004, .03), (0, .1005, -.03), "SteelDark", .001); quad(.076, .09, (0, .142, -.03), "PaperPlain", rot=(12, 0, 0)); box((.02, .006, .008), (.045, .08, -.076), "PlasticYolk", .002)
 def shelf(): box((3.44, .035, .36), (0, 0, .03), "Wood", .008, uv=1.); box((3.44, .02, .3), (0, -.026, .03), "SteelDark", .004)
@@ -303,7 +353,8 @@ def plant():
 def napkin(): box((.11, .1, .09), (0, .05, 0), "Steel", .006); box((.085, .085, .02), (0, .055, -.045), "PaperPlain", .003)
 
 GROUPED = set()
-M = dict(bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
+M = dict(hashbrown=hashbrown, chicken=chicken, tomato=tomato, fill_hashbrown=fill_hashbrown, fill_chicken=fill_chicken, fill_tomato=fill_tomato, drinktable=drinktable, cupglass=cupglass, cupfill=cupfill, cuplid=cuplid, cupstack=cupstack, can=can, cooler=cooler, coffeemaker=coffeemaker, dispenser=dispenser, timeclock=timeclock, timerack=timerack, opensign=opensign, firebox=firebox, fireknob=fireknob,
+    bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
     griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=mound("cabbage"), fill_corn=mound("corn"), fill_pickle=mound("pickle"), fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=mound("bacon"), fill_bulgogi=mound("bulgogi"),
     breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"),
     shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin)

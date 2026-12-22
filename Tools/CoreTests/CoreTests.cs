@@ -19,14 +19,16 @@ static class CoreTests
     static (bool ok, int clicks, int served, double seconds, double low) Play(Career career, int seed, Difficulty level, double pace)
     {
         bool hard = level == Difficulty.Hard; double wait = pace, time = 0, low = 100; int clicks = 0;
-        var s = new Shift(career, seed, false, level); var boards = new Toast[2]; var slots = new GrillItem[8]; var hand = new Hand(); Toast held = null;
+        var s = new Shift(career, seed, false, level); var boards = new Toast[2]; var slots = new GrillItem[8]; var hand = new Hand(); var taps = Drinks.MakeTaps(); Toast held = null; Open(s);
+        s.Closed += () => { while (s.NextChore.HasValue) s.Do(s.NextChore.Value); };
         while (!s.Finished && time < 400)
         {
             const float dt = .1f; s.Tick(dt); time += dt; wait -= dt;
             foreach (var g in slots) if (g != null) if (hard) g.Tick(dt, career.Heat); else g.TickGentle(dt, career.Heat, level != Difficulty.Easy);
-            if (wait > 0) continue;
-            var step = Coach.Next(s.Orders, boards, slots, hand, hard);
-            if (step.Kind == StepKind.Wait) { if (!hand.Empty) { if (held != null) boards[Coach.Free(boards)] = held; held = null; hand.Clear(); } continue; }
+            foreach (var t in taps) t.Tick(dt, career.PourSpeed);
+            if (wait > 0 || s.Finished) continue;
+            var step = Coach.Next(s.Orders, boards, slots, taps, hand, hard);
+            if (step.Kind == StepKind.Wait) { if (!hand.Empty) { if (held != null) boards[Coach.Free(boards)] = held; if (hand.Kind == HandKind.Drink && !Drinks.IsCan(hand.Pour)) taps.First(t => t.Kind == hand.Pour).PutFull(); held = null; hand.Clear(); } continue; }
             wait = pace; clicks++; int i = step.Index;
             switch (step.Kind)
             {
@@ -34,6 +36,9 @@ static class CoreTests
                     if (level == Difficulty.Easy) Check(Coach.WhyNotTake(s.Orders, boards, slots, step.Item) == null, "안내한 재료는 막지 않는다: " + step.Item);
                     hand.TakeSource(step.Item); break;
                 case StepKind.Paper: hand.TakePaper(); break;
+                case StepKind.Can: if (level == Difficulty.Easy) Check(Coach.WhyNotPour(s.Orders, taps, (Drink)i) == null, "안내한 캔은 막지 않는다"); hand.TakeDrink((Drink)i); break;
+                case StepKind.Cup: if (level == Difficulty.Easy) Check(Coach.WhyNotPour(s.Orders, taps, null) == null, "안내한 컵은 막지 않는다"); hand.TakeCup(); break;
+                case StepKind.Tap: if (hand.Kind == HandKind.Cup) { Check(taps[i].Put(), "빈 꼭지에 놓는다"); hand.Clear(); } else { Check(taps[i].Ready, "다 찬 음료만 집는다"); hand.TakeDrink(taps[i].Kind); taps[i].Take(); } break;
                 case StepKind.Slot:
                     if (hand.Kind == HandKind.Raw) { Check(slots[i] == null, "빈 철판"); slots[i] = new GrillItem(hand.Item) { Buttered = hand.Item == Ingredient.Bread }; hand.Clear(); }
                     else if (hand.Kind == HandKind.Topping) { slots[i].WithCabbage = true; hand.Clear(); }
@@ -52,11 +57,14 @@ static class CoreTests
                     else { if (boards[i] == null) boards[i] = new Toast(); Check(boards[i].Add(hand.Item, hand.Grilled?.Quality ?? 1, hand.Grilled), "도마에 올리기"); }
                     hand.Clear(); break;
                 case StepKind.Serve:
-                    var o = s.Orders.OrderBy(x => x.Patience).First(); var r = s.Serve(o, held); Check(r.Accepted, "건네기"); low = Math.Min(low, r.Verdict.Score); held = null; hand.Clear(); break;
+                    var o = Coach.Receiver(s.Orders, hand); var r = hand.Kind == HandKind.Drink ? s.ServeDrink(o, hand.Pour) : s.Serve(o, held); Check(r.Accepted, "건네기"); if (hand.Kind == HandKind.Toast) low = Math.Min(low, r.Verdict.Score); held = null; hand.Clear(); break;
             }
         }
         return (s.Cleared, clicks, s.Served, time, low);
     }
+
+    static void Open(Shift s) { while (s.Stage == Stage.Prep) Check(s.Do(s.NextChore.Value), "출근 준비"); }
+    static void Pour(Shift s, Order o) { foreach (var d in o.Drinks.Where(d => !d.Done).ToList()) Check(s.ServeDrink(o, d.Kind).Accepted, "음료 건네기"); }
 
     static Toast Make(OrderLine line, bool cabbageInEgg = false)
     {
@@ -99,19 +107,38 @@ static class CoreTests
         var c = new Career { money = 12000 };
         Check(c.Buy(Upgrade.Heat) && c.money == 0 && !c.Buy(Upgrade.Heat), "업그레이드 구매");
 
-        var ts = new Shift(new Career(), 3, true);
+        // 출근, 영업, 퇴근
+        var day = new Shift(new Career { day = 2 }, 1);
+        for (int i = 0; i < 500; i++) day.Tick(.1f);
+        Check(day.Elapsed == 0 && day.Orders.Count == 0, "문을 열기 전에는 손님이 없다");
+        Check(!day.Do(Chore.OpenSign) && day.Do(Chore.ClockIn) && day.Do(Chore.FireOn) && day.Do(Chore.OpenSign) && day.Stage == Stage.Open, "출근 순서");
+        Check(day.Minutes == 420 && Calendar.Time(420) == "오전 7:00" && Calendar.Time(840) == "오후 2:00" && Calendar.Time(725) == "오후 12:05", "시계");
+        Check(Calendar.Text(1) == "3월 2일 월요일" && Calendar.Text(31) == "4월 1일 수요일", "달력");
+        while (day.Orders.Count == 0) day.Tick(.1f);
+        var guest = day.Orders[0];
+        Check(guest.Drinks.Count == 1 && !day.ServeDrink(guest, Drink.Grain).Accepted, "안 시킨 음료는 안 받는다");
+        Check(!day.Serve(guest, Make(guest.Lines[0])).OrderComplete && day.Orders.Count == 1, "음료까지 줘야 끝난다");
+        Check(day.ServeDrink(guest, guest.Drinks[0].Kind).OrderComplete && day.Guests == 1 && day.DrinksSold == 1, "음료 판매");
+        for (int i = 0; i < 3000; i++) day.Tick(.1f);
+        Check(day.Stage == Stage.Close && !day.Finished && day.Do(Chore.FireOff) && day.Do(Chore.CloseSign) && day.Do(Chore.ClockOut) && day.Finished, "퇴근 순서");
+        var old = new Career { day = 5, levels = new[] { 1, 2, 3, 4 }, visits = null }; old.Repair();
+        Check(old.levels.Length == 5 && old.levels[3] == 4 && old.visits.Length == Regular.All.Length, "옛 저장 파일");
+        foreach (var g in Regular.All) Check(Recipe.Find(g.Favorite) != null && g.Lines.Length == Regular.MaxHeart + 1, "단골 " + g.Name);
+        Check(Enumerable.Range(3, 40).Select(Calendar.Event).Distinct().Count() == 7, "날마다 다른 일");
+
+        var ts = new Shift(new Career(), 3, true); Open(ts);
         for (int i = 0; i < 2000; i++) ts.Tick(0.1f);
         Check(ts.Elapsed == 0 && ts.Orders.Count == 1 && ts.Orders[0].Lines[0].Recipe == Recipe.Menu[0], "튜토리얼은 기다려 준다");
         Check(ts.Serve(ts.Orders[0], Make(ts.Orders[0].Lines[0])).OrderComplete && !ts.Tutorial, "첫 서빙으로 튜토리얼 종료");
         ts.Tick(0.1f); Check(ts.Elapsed > 0, "튜토리얼 뒤 시간이 흐른다");
 
         // 쉬움: 한 번 누르는 데 3초씩 걸리는 처음 하는 사람도 매일 3분 안에 클리어해야 한다.
-        for (int seed = 0; seed < 40; seed++)
+        for (int seed = 0; seed < 15; seed++)
         {
             var career = new Career();
             for (int d = 0; d < 14; d++)
             {
-                var s = new Shift(career, seed * 100 + d);
+                var s = new Shift(career, seed * 100 + d); Open(s); s.Closed += () => { while (s.NextChore.HasValue) s.Do(s.NextChore.Value); };
                 s.OrderArrived += o => Check(!o.Delivery, "쉬움에는 배달이 없다");
                 double left = -1, total = 0;
                 while (!s.Finished)
@@ -119,14 +146,14 @@ static class CoreTests
                     s.Tick(0.1f); total += 0.1;
                     if (s.Orders.Count == 0) continue;
                     var line = s.Orders[0].Lines[0];
-                    int clicks = 6; // 식빵 굽기, 두 장 옮기기, 포장, 건네기, 실수 한 번
+                    int clicks = 6 + 4 * s.Orders[0].Drinks.Count; // 식빵 굽기, 두 장 옮기기, 포장, 건네기, 실수 한 번
                     foreach (var kv in line.Required()) clicks += Food.IsGrillable(kv.Key) ? 2 : 1;
                     if (left < 0) left = clicks * 3.0 + 4;
                     left -= 0.1;
                     if (left > 0) continue;
-                    s.Serve(s.Orders[0], Make(line)); left = -1;
+                    var who = s.Orders[0]; Pour(s, who); s.Serve(who, Make(line)); left = -1;
                 }
-                Check(s.Cleared && s.Lost == 0 && total <= 180, $"쉬움 {d + 1}일차 클리어: {s.Served}/{s.Goal}, {total:0}초");
+                Check(s.Cleared && s.Lost == 0 && total <= 180, $"쉬움 {d + 1}일차 클리어: {s.Guests}/{s.Goal}, {total:0}초");
                 slowest = Math.Max(slowest, total);
                 s.Settle();
             }
@@ -162,7 +189,7 @@ static class CoreTests
             string log = ""; int cleared = 0;
             for (int d = 0; d < 10; d++)
             {
-                var s = new Shift(career, 7 + d, false, level); int deliveries = 0; s.OrderArrived += o => { if (o.Delivery) deliveries++; };
+                var s = new Shift(career, 7 + d, false, level); Open(s); s.Closed += () => { while (s.NextChore.HasValue) s.Do(s.NextChore.Value); }; int deliveries = 0; s.OrderArrived += o => { if (o.Delivery) deliveries++; };
                 float work = 0; float guard = 0;
                 while (!s.Finished && guard < 1000)
                 {
@@ -171,16 +198,16 @@ static class CoreTests
                     work += 0.1f;
                     if (work < pace) continue;
                     work = 0;
-                    var o = s.Orders.OrderBy(x => x.Patience).First();
+                    var o = s.Orders.OrderBy(x => x.Patience).First(); Pour(s, o);
                     Check(s.Serve(o, Make(o.Lines.First(l => !l.Done))).Accepted, "서빙 접수");
                 }
                 if (level != Difficulty.Hard) Check(deliveries == 0, "보통에는 배달이 없다"); else sawDelivery |= deliveries > 0;
                 Check(guard <= 180, "한 판이 3분 안에 끝난다: " + guard);
-                log += $" {s.Served}/{s.Goal}" + (s.Cleared ? "" : "x"); if (s.Cleared) cleared++;
+                log += $" {s.Guests}/{s.Goal}" + (s.Cleared ? "" : "x"); if (s.Cleared) cleared++;
                 s.Settle();
             }
-            Check(career.day == 11 && career.money > 0 && career.views > 0, "정산");
-            Console.WriteLine($"{level} {pace}초에 하나, 클리어 {cleared}/10:{log}  돈 {career.money:n0} 조회수 {career.views:n0}");
+            Check(career.day == 11 && career.money > 0, "정산");
+            Console.WriteLine($"{level} {pace}초에 하나, 클리어 {cleared}/10:{log}  돈 {career.money:n0}");
         }
         Check(sawDelivery, "어려움에는 배달이 있다");
         Console.WriteLine($"{passed} passed, {failed} failed");

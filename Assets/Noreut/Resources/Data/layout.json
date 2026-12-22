@@ -48,7 +48,7 @@
   {
    "name": "Pan_Cabbage",
    "model": "pan",
-   "x": -0.51,
+   "x": -0.595,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -57,7 +57,7 @@
   {
    "name": "Src_Cabbage",
    "model": "fill_cabbage",
-   "x": -0.51,
+   "x": -0.595,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -66,7 +66,7 @@
   {
    "name": "Pan_Ham",
    "model": "pan",
-   "x": -0.34,
+   "x": -0.425,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -75,7 +75,7 @@
   {
    "name": "Src_Ham",
    "model": "fill_ham",
-   "x": -0.34,
+   "x": -0.425,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -84,7 +84,7 @@
   {
    "name": "Pan_Cheese",
    "model": "pan",
-   "x": -0.17,
+   "x": -0.255,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -93,7 +93,7 @@
   {
    "name": "Src_Cheese",
    "model": "fill_cheese",
-   "x": -0.17,
+   "x": -0.255,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -102,7 +102,7 @@
   {
    "name": "Pan_Pickle",
    "model": "pan",
-   "x": 0.0,
+   "x": -0.085,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -111,7 +111,7 @@
   {
    "name": "Src_Pickle",
    "model": "fill_pickle",
-   "x": 0.0,
+   "x": -0.085,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -120,7 +120,7 @@
   {
    "name": "Pan_Corn",
    "model": "pan",
-   "x": 0.17,
+   "x": 0.255,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -129,7 +129,7 @@
   {
    "name": "Src_Corn",
    "model": "fill_corn",
-   "x": 0.17,
+   "x": 0.255,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -138,7 +138,7 @@
   {
    "name": "Pan_Bacon",
    "model": "pan",
-   "x": 0.34,
+   "x": 0.425,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -147,7 +147,7 @@
   {
    "name": "Src_Bacon",
    "model": "fill_bacon",
-   "x": 0.34,
+   "x": 0.425,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -156,7 +156,7 @@
   {
    "name": "Pan_Bulgogi",
    "model": "pan",
-   "x": 0.51,
+   "x": 0.595,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -165,7 +165,7 @@
   {
    "name": "Src_Bulgogi",
    "model": "fill_bulgogi",
-   "x": 0.51,
+   "x": 0.595,
    "y": 1.002,
    "z": 0.6,
    "yaw": 0,
@@ -273,10 +273,10 @@
   {
    "name": "Trash",
    "model": "trash",
-   "x": 0.62,
-   "y": 0.56,
-   "z": -0.42,
-   "yaw": 0,
+   "x": 1.685,
+   "y": 1.155,
+   "z": 0.14,
+   "yaw": 90,
    "scale": 1
   },
   {
@@ -291,10 +291,10 @@
   {
    "name": "Tablet",
    "model": "tablet",
-   "x": -1.0,
+   "x": -1.18,
    "y": 0.9,
    "z": 0.46,
-   "yaw": -20,
+   "yaw": -28,
    "scale": 1
   },
   {
@@ -575,6 +575,150 @@
    "z": -1.8,
    "yaw": 180,
    "scale": 0.9
+  },
+  {
+   "name": "Pan_Hashbrown",
+   "model": "pan",
+   "x": -0.765,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Hashbrown",
+   "model": "fill_hashbrown",
+   "x": -0.765,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Tomato",
+   "model": "pan",
+   "x": 0.085,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Tomato",
+   "model": "fill_tomato",
+   "x": 0.085,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Pan_Chicken",
+   "model": "pan",
+   "x": 0.765,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_Chicken",
+   "model": "fill_chicken",
+   "x": 0.765,
+   "y": 1.002,
+   "z": 0.6,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "DrinkTable",
+   "model": "drinktable",
+   "x": 1.47,
+   "y": 0.875,
+   "z": -0.86,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Cups",
+   "model": "cupstack",
+   "x": 1.42,
+   "y": 0.9,
+   "z": -0.36,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "Coffee",
+   "model": "coffeemaker",
+   "x": 1.5,
+   "y": 0.9,
+   "z": -0.56,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "Dispenser",
+   "model": "dispenser",
+   "x": 1.5,
+   "y": 0.9,
+   "z": -0.9,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "Cans",
+   "model": "cooler",
+   "x": 1.49,
+   "y": 0.9,
+   "z": -1.27,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "TimeClock",
+   "model": "timeclock",
+   "x": 1.645,
+   "y": 1.5,
+   "z": 0.16,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "TimeRack",
+   "model": "timerack",
+   "x": 1.675,
+   "y": 1.5,
+   "z": 0.42,
+   "yaw": 90,
+   "scale": 1
+  },
+  {
+   "name": "OpenSign",
+   "model": "opensign",
+   "x": -0.32,
+   "y": 1.188,
+   "z": 0.92,
+   "yaw": 0,
+   "scale": 1.1
+  },
+  {
+   "name": "FireBox",
+   "model": "firebox",
+   "x": 0.555,
+   "y": 0.9,
+   "z": -0.13,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "FireKnob",
+   "model": "fireknob",
+   "x": 0.555,
+   "y": 0.955,
+   "z": -0.138,
+   "yaw": 0,
+   "scale": 1
   }
  ]
 }

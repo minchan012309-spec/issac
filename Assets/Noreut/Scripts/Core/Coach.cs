@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Noreut.Core
 {
-    public enum HandKind { Empty, Raw, Cooked, Topping, Paper, Toast }
+    public enum HandKind { Empty, Raw, Cooked, Topping, Paper, Toast, Cup, Drink }
 
     /// <summary>지금 손에 든 것 하나. 클릭하면 집고, 다시 클릭하면 놓는다.</summary>
     public sealed class Hand
@@ -18,11 +18,14 @@ namespace Noreut.Core
         public void TakeSource(Ingredient i) { Kind = Food.IsGrillable(i) ? HandKind.Raw : HandKind.Topping; Item = i; Grilled = null; }
         public void TakeCooked(GrillItem g) { Kind = HandKind.Cooked; Item = g.Kind; Grilled = g; }
         public void TakePaper() { Kind = HandKind.Paper; Grilled = null; }
+        public Drink Pour { get; private set; }
+        public void TakeCup() { Kind = HandKind.Cup; Grilled = null; }
+        public void TakeDrink(Drink d) { Kind = HandKind.Drink; Pour = d; Grilled = null; }
         public void TakeToast() { Kind = HandKind.Toast; Grilled = null; }
-        public string Name => Kind == HandKind.Paper ? "포장지" : Kind == HandKind.Toast ? "토스트" : (Kind == HandKind.Cooked ? "구운 " : "") + Food.Name(Item);
+        public string Name => Kind == HandKind.Paper ? "포장지" : Kind == HandKind.Toast ? "토스트" : Kind == HandKind.Cup ? "빈 컵" : Kind == HandKind.Drink ? Drinks.Name(Pour) : (Kind == HandKind.Cooked ? "구운 " : "") + Food.Name(Item);
     }
 
-    public enum StepKind { Wait, Source, Slot, Board, Paper, Serve }
+    public enum StepKind { Wait, Source, Slot, Board, Paper, Serve, Cup, Can, Tap }
 
     /// <summary>다음에 클릭할 곳 하나.</summary>
     public struct Step
@@ -35,7 +38,7 @@ namespace Noreut.Core
     }
 
     public enum RowState { Todo, Working, Done }
-    public struct Row { public string Text; public RowState State; public Ingredient? Item; }
+    public struct Row { public string Text; public RowState State; public Ingredient? Item; public Drink? Drink; }
 
     /// <summary>주문을 보고 다음 할 일, 만드는 순서, 틀린 재료를 판단한다. 화면과 테스트가 같이 쓴다.</summary>
     public static class Coach
@@ -45,7 +48,30 @@ namespace Noreut.Core
         public static bool CanFlip(GrillItem g, bool hard) => Ready(g.DownCook, hard) && !Ready(g.UpCook, hard);
         public static bool CanLift(GrillItem g, bool hard) => Ready(g.DownCook, hard) && Ready(g.UpCook, hard);
 
-        public static OrderLine Current(IEnumerable<Order> orders) => orders.OrderBy(o => o.Patience).FirstOrDefault()?.Lines.FirstOrDefault(l => !l.Done);
+        public static OrderLine Current(IEnumerable<Order> orders) => orders.OrderBy(o => o.Patience).SelectMany(o => o.Lines).FirstOrDefault(l => !l.Done);
+        /// <summary>손에 든 것을 받을 손님. 급한 순서.</summary>
+        public static Order Receiver(IEnumerable<Order> orders, Hand hand) => orders.OrderBy(o => o.Patience).FirstOrDefault(o => hand.Kind == HandKind.Drink ? o.Wants(hand.Pour) : o.Lines.Any(l => !l.Done));
+        static IEnumerable<Drink> Thirst(IEnumerable<Order> orders) => orders.OrderBy(o => o.Patience).SelectMany(o => o.Drinks).Where(d => !d.Done).Select(d => d.Kind);
+
+        /// <summary>지금 이 음료(컵이면 null)를 집으면 안 되는 이유.</summary>
+        public static string WhyNotPour(IEnumerable<Order> orders, Tap[] taps, Drink? d)
+        {
+            var want = Thirst(orders).ToList();
+            if (d.HasValue) return want.Contains(d.Value) ? null : "주문한 손님이 없어요";
+            return want.Any(k => !Drinks.IsCan(k) && !taps.First(t => t.Kind == k).Cup) ? null : "컵에 따를 음료 주문이 없어요";
+        }
+
+        static Step? Pour(IEnumerable<Order> orders, Tap[] taps)
+        {
+            foreach (var k in Thirst(orders))
+            {
+                if (Drinks.IsCan(k)) return new Step(StepKind.Can, Drinks.Name(k) + " 집기", (int)k);
+                int i = Array.FindIndex(taps, t => t.Kind == k);
+                if (taps[i].Ready) return new Step(StepKind.Tap, Drinks.Name(k) + " 집기", i);
+                if (!taps[i].Cup) return new Step(StepKind.Cup, Drinks.Name(k) + " 담을 컵 집기");
+            }
+            return null;
+        }
         public static int Open(Toast[] boards) => Array.FindIndex(boards, b => b != null && !b.Closed);
         public static int Free(Toast[] boards) => Array.FindIndex(boards, b => b == null);
 
@@ -88,7 +114,7 @@ namespace Noreut.Core
         /// <summary>아직 안 익은 계란에는 양배추를 섞을 수 있다.</summary>
         public static bool CanMix(GrillItem g) => g != null && g.Kind == Ingredient.Egg && !g.WithCabbage && Food.Grade(g.UpCook) == Doneness.Raw;
 
-        public static Step Next(IList<Order> orders, Toast[] boards, GrillItem[] slots, Hand hand, bool hard)
+        public static Step Next(IList<Order> orders, Toast[] boards, GrillItem[] slots, Tap[] taps, Hand hand, bool hard)
         {
             int open = Open(boards), free = Free(boards), slot = Array.FindIndex(slots, s => s == null);
             const string back = " (우클릭: 되돌리기)";
@@ -105,10 +131,13 @@ namespace Noreut.Core
                 case HandKind.Paper:
                     int wrap = Array.FindIndex(boards, b => b != null && b.CanWrap);
                     return wrap < 0 ? new Step(StepKind.Wait, "포장할 토스트가 없어요" + back) : new Step(StepKind.Board, "토스트를 클릭해서 감싸기", wrap);
-                case HandKind.Toast: return orders.Count == 0 ? new Step(StepKind.Wait, "받을 손님이 없어요" + back) : new Step(StepKind.Serve, "손님을 클릭해서 건네기");
+                case HandKind.Cup:
+                    foreach (var k in Thirst(orders)) { int t = Array.FindIndex(taps, x => x.Kind == k && !x.Cup); if (t >= 0) return new Step(StepKind.Tap, Drinks.Name(k) + " 꼭지에 컵 놓기", t); }
+                    return new Step(StepKind.Wait, "컵에 따를 음료 주문이 없어요" + back);
+                case HandKind.Drink: return Receiver(orders, hand) == null ? new Step(StepKind.Wait, "이 음료를 시킨 손님이 없어요" + back) : new Step(StepKind.Serve, "손님에게 " + Drinks.Name(hand.Pour) + " 건네기");
+                case HandKind.Toast: return Receiver(orders, hand) == null ? new Step(StepKind.Wait, "받을 손님이 없어요" + back) : new Step(StepKind.Serve, "손님을 클릭해서 건네기");
             }
             var line = Current(orders);
-            if (line == null) return new Step(StepKind.Wait, "손님을 기다리는 중");
             for (int i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null) continue;
@@ -119,6 +148,7 @@ namespace Noreut.Core
             if (done >= 0) return new Step(StepKind.Board, "완성! 토스트 집기", done);
             if (boards.Any(b => b != null && b.CanWrap)) return new Step(StepKind.Paper, "포장지 집기");
 
+            if (line == null) return Pour(orders, taps) ?? new Step(StepKind.Wait, orders.Count == 0 ? "손님을 기다리는 중" : "음료가 차는 중");
             var need = line.Required();
             var toast = open >= 0 ? boards[open] : null;
             int Have(Ingredient k) => toast == null ? 0 : toast.Count(k);
@@ -144,15 +174,18 @@ namespace Noreut.Core
                 }
                 if (all && Cooked(Ingredient.Bread) >= 0) return new Step(StepKind.Slot, "마지막! 구운 식빵 집기", Cooked(Ingredient.Bread));
             }
-            return new Step(StepKind.Wait, "익는 중... 고리가 초록색으로 다 차면 뒤집어요");
+            // 굽는 동안 음료를 준비한다.
+            return Pour(orders, taps) ?? new Step(StepKind.Wait, "익는 중... 고리가 초록색으로 다 차면 뒤집어요");
         }
 
         /// <summary>화면 왼쪽에 띄우는 만드는 순서.</summary>
-        public static List<Row> Checklist(IList<Order> orders, Toast[] boards, GrillItem[] slots, Hand hand)
+        public static List<Row> Checklist(IList<Order> orders, Toast[] boards, GrillItem[] slots, Tap[] taps, Hand hand)
         {
             var rows = new List<Row>();
-            var line = Current(orders);
-            if (line == null) return rows;
+            var first = orders.OrderBy(o => o.Patience).FirstOrDefault();
+            if (first == null) return rows;
+            var line = first.Lines.FirstOrDefault(l => !l.Done);
+            if (line == null) { Sip(rows, first, taps, hand); return rows; }
             var toast = boards.FirstOrDefault(b => b != null && b.Closed) ?? boards.FirstOrDefault(b => b != null);
             void Add(string text, bool done, bool working, Ingredient? item = null) => rows.Add(new Row { Text = text, State = done ? RowState.Done : working ? RowState.Working : RowState.Todo, Item = item });
             bool closed = toast != null && toast.Closed, wrapped = toast != null && toast.Wrapped, holding = hand.Kind == HandKind.Toast;
@@ -163,6 +196,23 @@ namespace Noreut.Core
             Add("식빵 덮기", closed || holding, false);
             Add("포장하기", wrapped || holding, hand.Kind == HandKind.Paper);
             Add("손님에게 건네기", false, holding);
+            Sip(rows, first, taps, hand);
+            return rows;
+        }
+
+        static void Sip(List<Row> rows, Order o, Tap[] taps, Hand hand)
+        {
+            foreach (var d in o.Drinks)
+                rows.Add(new Row { Text = Drinks.Name(d.Kind) + (Drinks.IsCan(d.Kind) ? " 꺼내 주기" : " 따라 주기"), Drink = d.Kind, State = d.Done ? RowState.Done : hand.Kind == HandKind.Drink && hand.Pour == d.Kind || taps.Any(t => t.Kind == d.Kind && t.Cup) ? RowState.Working : RowState.Todo });
+        }
+
+        /// <summary>문 열기 전과 닫은 뒤의 할 일 목록.</summary>
+        public static List<Row> ChoreList(Shift s)
+        {
+            var rows = new List<Row>();
+            if (!s.NextChore.HasValue) return rows;
+            int from = s.Stage == Stage.Prep ? 0 : 3;
+            for (int i = from; i < from + 3; i++) rows.Add(new Row { Text = Chores.Text((Chore)i), State = i < (int)s.NextChore.Value ? RowState.Done : RowState.Todo });
             return rows;
         }
     }

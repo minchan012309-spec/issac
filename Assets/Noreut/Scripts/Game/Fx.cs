@@ -49,6 +49,19 @@ namespace Noreut
             return p;
         }
 
+        /// <summary>창밖에 내리는 비.</summary>
+        public static ParticleSystem Rain(Transform parent)
+        {
+            var p = Make(parent, "FxGlow");
+            p.transform.localPosition = new Vector3(0, 4.2f, 6.6f); p.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var m = p.main; m.startLifetime = .75f; m.startSpeed = 6.5f; m.startSize = .012f; m.startColor = new Color(.8f, .88f, 1f, .45f); m.maxParticles = 220; m.simulationSpace = ParticleSystemSimulationSpace.World; m.prewarm = true; m.loop = true;
+            var s = p.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(8, 2.6f, .1f);
+            var e = p.emission; e.rateOverTime = 260;
+            var r = p.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Stretch; r.lengthScale = 22; r.velocityScale = 0;
+            p.gameObject.SetActive(true);
+            return p;
+        }
+
         static void Fade(ParticleSystem p, float inTime)
         {
             var g = new Gradient();

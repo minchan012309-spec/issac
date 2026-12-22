@@ -21,13 +21,18 @@ namespace Noreut.Core
             new Recipe("기본 토스트", 3200, 1, Ingredient.Egg, Ingredient.Cabbage, Ingredient.SweetSauce),
             new Recipe("햄치즈 토스트", 3900, 1, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.SweetSauce),
             new Recipe("옛날 시장통", 3500, 2, Ingredient.Egg, Ingredient.Cabbage, Ingredient.Ketchup, Ingredient.Sugar),
+            new Recipe("해시 에그", 4200, 2, Ingredient.Egg, Ingredient.Hashbrown, Ingredient.Ketchup),
             new Recipe("베이컨 브런치", 4600, 3, Ingredient.Egg, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Mayo),
+            new Recipe("토마토 모닝", 4300, 4, Ingredient.Egg, Ingredient.Tomato, Ingredient.Cheese, Ingredient.Mayo),
             new Recipe("콘치즈 폭탄", 4400, 4, Ingredient.Egg, Ingredient.Corn, Ingredient.Cheese, Ingredient.Mayo, Ingredient.Sugar),
             new Recipe("불고기 한판", 5200, 5, Ingredient.Bulgogi, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Mayo),
+            new Recipe("치킨 마요", 4900, 6, Ingredient.Chicken, Ingredient.Cabbage, Ingredient.Mayo),
             new Recipe("매콤 불베", 5900, 7, Ingredient.Bulgogi, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Pickle, Ingredient.SpicySauce),
+            new Recipe("매콤 치킨", 5500, 8, Ingredient.Chicken, Ingredient.Cheese, Ingredient.Pickle, Ingredient.SpicySauce),
             new Recipe("다 때려넣어", 7900, 9, Ingredient.Egg, Ingredient.Ham, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Ketchup, Ingredient.Mayo),
         };
 
+        public static Recipe Find(string name) => Menu.First(r => r.Name == name);
         public static List<Recipe> Unlocked(int day) => Menu.Where(r => r.UnlockDay <= day).ToList();
 
         public static HashSet<Ingredient> IngredientsFor(int day)
@@ -61,11 +66,15 @@ namespace Noreut.Core
         public bool Delivery;
         public int CustomerSeed;
         public readonly List<OrderLine> Lines = new List<OrderLine>();
+        public readonly List<DrinkLine> Drinks = new List<DrinkLine>();
+        public int Regular = -1;     // Regular.All의 순번. 단골이 아니면 -1
+        public string Talk;          // 들어오면서 하는 말
         public float MaxPatience;
         public float Patience;
         public float ScoreSum;
         public float PatienceRatio => MaxPatience <= 0 ? 0 : Math.Max(0, Patience / MaxPatience);
-        public bool Complete => Lines.All(l => l.Done);
+        public bool Complete => Lines.All(l => l.Done) && Drinks.All(d => d.Done);
+        public bool Wants(Drink k) => Drinks.Any(d => !d.Done && d.Kind == k);
     }
 
     public struct Verdict

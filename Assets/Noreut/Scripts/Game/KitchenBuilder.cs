@@ -15,6 +15,11 @@ namespace Noreut
         public static readonly Vector3[] Slots = MakeSlots();
         public static readonly Vector3[] BoardSpots = { new Vector3(.69f, BoardTop, .01f), new Vector3(.94f, BoardTop, .01f) };
 
+        /// <summary>음료 꼭지 아래 컵 자리. 순서는 Drinks.MakeTaps와 같다.</summary>
+        public static readonly Vector3[] TapSpots = { new Vector3(1.435f, .946f, -.56f), new Vector3(1.425f, .956f, -.8f), new Vector3(1.425f, .956f, -1f) };
+        /// <summary>벽 투입구 앞.</summary>
+        public static readonly Vector3 TrashMouth = new Vector3(1.6f, 1.15f, .14f);
+
         static Vector3[] MakeSlots()
         {
             var v = new Vector3[8];
@@ -36,6 +41,7 @@ namespace Noreut
             }
             for (int i = 0; i < Slots.Length; i++) Zone(root, "Slot" + i, Slots[i] + Vector3.up * .012f, new Vector3(.2f, .05f, .21f), TargetKind.Slot, i, "철판");
             for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.23f, .08f, .27f), TargetKind.Board, i, "조립대");
+            for (int i = 0; i < TapSpots.Length; i++) Zone(root, "Tap" + i, TapSpots[i] + new Vector3(.04f, .14f, 0), new Vector3(.26f, .38f, .19f), TargetKind.Tap, i, "음료 꼭지");
             Lights(root);
             return root;
         }
@@ -45,6 +51,11 @@ namespace Noreut
             if (name == "Src_Butter") { Clickable(go, TargetKind.Butter, "버터"); return; }
             if (name == "Src_Gloves") { Clickable(go, TargetKind.Gloves, "위생장갑"); return; }
             if (name == "Src_Paper") { Clickable(go, TargetKind.Paper, "포장지"); return; }
+            if (name == "Cups") { Clickable(go, TargetKind.Cup, "컵"); return; }
+            if (name == "Cans") { Clickable(go, TargetKind.Can, "콜라"); return; }
+            if (name == "TimeClock") { Clickable(go, TargetKind.Clock, "출퇴근 기록기"); return; }
+            if (name == "FireBox") { Clickable(go, TargetKind.Fire, "철판 불"); return; }
+            if (name == "OpenSign") { Clickable(go, TargetKind.Sign, "팻말"); return; }
             if (name == "Trash") { Clickable(go, TargetKind.Trash, "쓰레기통"); return; }
             if (name == "Bag1" || name == "Bag2" || name == "Tablet") { Clickable(go, TargetKind.Delivery, "배달 픽업"); return; }
             if (name.StartsWith("Src_") && Enum.TryParse(name.Substring(4), out Ingredient ing)) Clickable(go, TargetKind.Source, Food.Name(ing)).Ingredient = ing;

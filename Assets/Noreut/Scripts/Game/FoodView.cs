@@ -31,6 +31,9 @@ namespace Noreut
                 case Ingredient.Cheese: return .004f;
                 case Ingredient.Pickle: return .007f;
                 case Ingredient.Corn: return .011f;
+                case Ingredient.Tomato: return .008f;
+                case Ingredient.Hashbrown: return .014f;
+                case Ingredient.Chicken: return .017f;
                 default: return .002f;
             }
         }

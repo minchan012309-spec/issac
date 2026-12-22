@@ -23,22 +23,33 @@
 |---|---|
 | WASD, 방향키 | 카운터 안쪽에서 걷기 |
 | 마우스 | 둘러보기 |
-| 왼쪽 클릭 또는 E | 십자선이 가리키는 것을 집기, 올리기, 건네기 |
+| 왼쪽 클릭 또는 E | 집기, 다시 눌러서 놓기, 뒤집기, 건네기 |
+| 오른쪽 클릭 또는 Q | 든 것을 제자리로 되돌리기 |
 | Esc | 일시정지와 설정 |
 
-물건을 가리키면 윤곽선과 함께 할 수 있는 일이 십자선 아래에 뜹니다. `설정 > 게임 > 도우미 고용`을 켜면 다음에 할 일이 노랗게 반짝입니다.
+버릴 것은 집어서 오른쪽 벽의 투입구에 넣습니다. `설정 > 게임 > 도우미 고용`을 켜면 다음에 할 일이 보입니다.
 
-첫날은 튜토리얼이 클릭할 곳을 화살표로 알려 줍니다. 순서는 식빵과 속재료 굽기, 다 익으면 도마로, 재료 올리기, 식빵 덮기, 포장지, 건네기입니다.
+## 하루
+
+1. 출근: 카드 찍기, 철판 불 켜기, 영업중 팻말
+2. 영업: 오전 7시부터 토스트를 굽고 음료를 팝니다. 음료는 캔을 꺼내거나 컵을 꼭지에 받쳐 따릅니다.
+3. 퇴근: 목표 손님을 채우면 불 끄기, 팻말, 카드 찍기, 정산
+
+토스트 12종과 음료 4종이 날마다 하나씩 열립니다. 비 오는 날, 음료 행사, 오늘의 메뉴, 사장님 방문, 월급날 같은 일이 생기고, 단골 여섯 명은 자주 올수록 하는 말과 팁이 달라집니다.
 
 ## 난이도
 
-배달 주문은 어려움에만 나옵니다. 쉬움과 보통은 매장 손님만 받습니다.
+뒤집기는 항상 직접 합니다. 배달 주문은 어려움에만 나옵니다.
 
 | | 굽기 | 손님 | 하루 목표 |
 |---|---|---|---|
-| 쉬움 (기본) | 저절로 뒤집히고 타지 않음 | 떠나지 않음 | 2~3명 |
-| 보통 | 저절로 뒤집히고 천천히 탐 | 100초쯤 기다림 | 2~5명 |
-| 어려움 | 직접 뒤집고 탐 | 주문이 몰리고 일찍 떠남, 장갑 관리 | 4~9명 |
+| 쉬움 (기본) | 타지 않음, 틀린 재료를 막아 줌 | 떠나지 않음 | 2명 |
+| 보통 | 아주 천천히 탐 | 140초쯤 기다림 | 2~3명 |
+| 어려움 | 금방 탐 | 주문이 몰리고 일찍 떠남, 장갑 관리 | 2~4명 |
+
+## 저사양 컴퓨터
+
+`설정 > 그래픽 > 전체 품질`을 `매우 낮음`으로 두면 그림자, 빛 반사, 후처리를 끄고 해상도를 낮춥니다. 내장 그래픽이면 처음 켤 때 자동으로 이 값이 됩니다. 가게 전체가 손님을 빼고 삼각형 4만 개 안팎이라 어느 설정에서나 가볍습니다.
 
 ## 구조
 
@@ -58,6 +69,8 @@
 [Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, stone_alley_03(재질과 거리). modern_ceiling_lamp_01, potted_plant_04, wooden_table_02, painted_wooden_chair_01, wall_clock, standing_chalkboard_01, cardboard_box_01, wooden_cutting_board, long_life_food, multi_cleaner_5_litre, security_camera_01(소품).
 
 손님: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, `Resources/Models/Rocketbox-LICENSE.md`). `Tools/Blender/people.py`로 얼굴과 옷을 조합해 변환했습니다.
+
+손: [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) generic-hand (MIT, `Tools/assets/hand_LICENSE.md`). `Tools/Blender/hands.py`로 장갑과 소매를 입혔습니다.
 
 나머지 모델, 텍스처, 소리는 `Tools`의 스크립트로 직접 만들었습니다.
 

@@ -104,7 +104,7 @@ namespace Noreut
     [Serializable] public class LayoutItem { public string name, model; public float x, y, z, yaw, scale; }
     [Serializable] public class LayoutFile { public LayoutItem[] items; }
 
-    public enum TargetKind { Source, Slot, Board, Paper, Trash, Gloves, Butter, Customer, Delivery }
+    public enum TargetKind { Source, Slot, Board, Paper, Trash, Gloves, Butter, Customer, Delivery, Cup, Can, Tap, Clock, Fire, Sign }
 
     /// <summary>클릭할 수 있는 것.</summary>
     public sealed class Target : MonoBehaviour

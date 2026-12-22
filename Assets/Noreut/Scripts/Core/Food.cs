@@ -5,8 +5,8 @@ namespace Noreut.Core
 {
     public enum Ingredient
     {
-        Bread, Egg, Ham, Bacon, Bulgogi,            // 철판에 굽는 재료
-        Cabbage, Cheese, Pickle, Corn,              // 바로 올리는 재료
+        Bread, Egg, Ham, Bacon, Bulgogi, Hashbrown, Chicken, // 철판에 굽는 재료
+        Cabbage, Cheese, Pickle, Corn, Tomato,      // 바로 올리는 재료
         SweetSauce, Ketchup, Mayo, SpicySauce, Sugar // 뿌리는 재료
     }
 
@@ -14,7 +14,7 @@ namespace Noreut.Core
 
     public static class Food
     {
-        public static bool IsGrillable(Ingredient i) => i <= Ingredient.Bulgogi;
+        public static bool IsGrillable(Ingredient i) => i <= Ingredient.Chicken;
         public static bool IsSauce(Ingredient i) => i >= Ingredient.SweetSauce;
 
         public static string Name(Ingredient i)
@@ -26,10 +26,13 @@ namespace Noreut.Core
                 case Ingredient.Ham: return "햄";
                 case Ingredient.Bacon: return "베이컨";
                 case Ingredient.Bulgogi: return "불고기";
+                case Ingredient.Hashbrown: return "해시브라운";
+                case Ingredient.Chicken: return "치킨";
                 case Ingredient.Cabbage: return "양배추";
                 case Ingredient.Cheese: return "치즈";
                 case Ingredient.Pickle: return "피클";
                 case Ingredient.Corn: return "콘샐러드";
+                case Ingredient.Tomato: return "토마토";
                 case Ingredient.SweetSauce: return "달콤소스";
                 case Ingredient.Ketchup: return "케첩";
                 case Ingredient.Mayo: return "마요";
@@ -48,6 +51,8 @@ namespace Noreut.Core
                 case Ingredient.Ham: return 3.5f;
                 case Ingredient.Bacon: return 4.5f;
                 case Ingredient.Bulgogi: return 5f;
+                case Ingredient.Hashbrown: return 4.5f;
+                case Ingredient.Chicken: return 5f;
                 default: return 0f;
             }
         }

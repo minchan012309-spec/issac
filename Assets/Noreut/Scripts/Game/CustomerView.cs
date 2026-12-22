@@ -27,8 +27,8 @@ namespace Noreut
             v.seat = new Vector3(-.88f + .44f * seatIndex, 0, 1.45f + (seatIndex % 2) * .2f);
             v.exit = new Vector3(1.5f, 0, 5.9f); // 열린 출입문으로 드나든다
             v.transform.localPosition = v.exit;
-            int who = r.Next(People.Length);
-            if (who == last) who = (who + 1) % People.Length; // 같은 사람이 연달아 오지 않게
+            int who = order.Regular >= 0 ? System.Array.IndexOf(People, Regular.All[order.Regular].Person) : r.Next(People.Length);
+            if (order.Regular < 0 && who == last) who = (who + 1) % People.Length; // 같은 사람이 연달아 오지 않게
             last = who;
             var body = Lib.Spawn("person_" + People[who], v.transform);
             foreach (var s in body.GetComponentsInChildren<SkinnedMeshRenderer>()) s.updateWhenOffscreen = true;
