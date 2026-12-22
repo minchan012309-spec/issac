@@ -15,6 +15,49 @@ static class CoreTests
         return g;
     }
 
+    /// <summary>Coach가 가리키는 곳을 pace초마다 한 번 클릭하는 플레이어.</summary>
+    static (bool ok, int clicks, int served, double seconds, double low) Play(Career career, int seed, Difficulty level, double pace)
+    {
+        bool hard = level == Difficulty.Hard; double wait = pace, time = 0, low = 100; int clicks = 0;
+        var s = new Shift(career, seed, false, level); var boards = new Toast[2]; var slots = new GrillItem[8]; var hand = new Hand(); Toast held = null;
+        while (!s.Finished && time < 400)
+        {
+            const float dt = .1f; s.Tick(dt); time += dt; wait -= dt;
+            foreach (var g in slots) if (g != null) if (hard) g.Tick(dt, career.Heat); else g.TickGentle(dt, career.Heat, level != Difficulty.Easy);
+            if (wait > 0) continue;
+            var step = Coach.Next(s.Orders, boards, slots, hand, hard);
+            if (step.Kind == StepKind.Wait) { if (!hand.Empty) { if (held != null) boards[Coach.Free(boards)] = held; held = null; hand.Clear(); } continue; }
+            wait = pace; clicks++; int i = step.Index;
+            switch (step.Kind)
+            {
+                case StepKind.Source:
+                    if (level == Difficulty.Easy) Check(Coach.WhyNotTake(s.Orders, boards, slots, step.Item) == null, "안내한 재료는 막지 않는다: " + step.Item);
+                    hand.TakeSource(step.Item); break;
+                case StepKind.Paper: hand.TakePaper(); break;
+                case StepKind.Slot:
+                    if (hand.Kind == HandKind.Raw) { Check(slots[i] == null, "빈 철판"); slots[i] = new GrillItem(hand.Item) { Buttered = hand.Item == Ingredient.Bread }; hand.Clear(); }
+                    else if (hand.Kind == HandKind.Topping) { slots[i].WithCabbage = true; hand.Clear(); }
+                    else if (slots[i].IsBurnt) slots[i] = null;
+                    else if (Coach.CanFlip(slots[i], hard)) slots[i].Flip();
+                    else
+                    {
+                        Check(Coach.CanLift(slots[i], hard), "다 익은 것만 집는다");
+                        if (level == Difficulty.Easy) Check(Coach.WhyNotLift(s.Orders, boards, slots[i].Kind) == null, "안내한 것은 옮길 수 있다");
+                        hand.TakeCooked(slots[i]); slots[i] = null;
+                    }
+                    break;
+                case StepKind.Board:
+                    if (hand.Empty) { held = boards[i]; boards[i] = null; hand.TakeToast(); break; }
+                    if (hand.Kind == HandKind.Paper) Check(boards[i].Wrap(), "포장");
+                    else { if (boards[i] == null) boards[i] = new Toast(); Check(boards[i].Add(hand.Item, hand.Grilled?.Quality ?? 1, hand.Grilled), "도마에 올리기"); }
+                    hand.Clear(); break;
+                case StepKind.Serve:
+                    var o = s.Orders.OrderBy(x => x.Patience).First(); var r = s.Serve(o, held); Check(r.Accepted, "건네기"); low = Math.Min(low, r.Verdict.Score); held = null; hand.Clear(); break;
+            }
+        }
+        return (s.Cleared, clicks, s.Served, time, low);
+    }
+
     static Toast Make(OrderLine line, bool cabbageInEgg = false)
     {
         var t = new Toast();
@@ -90,8 +133,26 @@ static class CoreTests
         }
         Console.WriteLine($"쉬움 최장 {slowest:0}초");
         var easy = new GrillItem(Ingredient.Bread) { Buttered = true };
-        int flips = 0; for (int i = 0; i < 2000; i++) if (easy.TickAuto(0.05f, 1.6f, false)) flips++;
-        Check(flips == 1 && easy.Quality >= .99f, "쉬움는 한 번 뒤집히고 타지 않는다");
+        for (int i = 0; i < 2000; i++) easy.TickGentle(0.05f, 1.6f, false);
+        Check(easy.UpCook == 0 && Food.Grade(easy.DownCook) == Doneness.Perfect, "쉬움: 저절로 뒤집히지 않고 타지도 않는다");
+        easy.Flip(); for (int i = 0; i < 2000; i++) easy.TickGentle(0.05f, 1.6f, false);
+        Check(easy.Quality >= .99f, "직접 뒤집으면 완벽");
+
+        // 안내대로 한 번씩 클릭해서 정말 깰 수 있는지 실제 조작 순서로 확인한다.
+        foreach (var level in new[] { Difficulty.Easy, Difficulty.Normal, Difficulty.Hard })
+            foreach (double pace in new[] { .8, 1.2, 1.8, 2.5 })
+            {
+                int cleared = 0, clicks = 0, serves = 0; double worst = 0, low = 100;
+                for (int seed = 0; seed < 6; seed++)
+                    for (int d = 0; d < 10; d++)
+                    {
+                        var p = Play(new Career { day = d + 1 }, seed * 31 + d, level, pace);
+                        if (p.ok) cleared++; clicks += p.clicks; serves += p.served; worst = Math.Max(worst, p.seconds); low = Math.Min(low, p.low);
+                    }
+                Console.WriteLine($"{level} 클릭 {pace}초: 클리어 {cleared}/60, 최장 {worst:0}초, 토스트당 {clicks / (double)Math.Max(1, serves):0}클릭, 최저 점수 {low:0}");
+                Check(worst <= 180, "3분 안에 끝난다");
+                if (level == Difficulty.Easy) Check(cleared == 60 && low >= 90, "쉬움은 천천히 해도 깬다");
+            }
 
         // 손이 toastSeconds마다 하나씩 완성하는 알바를 흉내 내 난이도 곡선을 본다.
         foreach (var level in new[] { Difficulty.Normal, Difficulty.Hard })

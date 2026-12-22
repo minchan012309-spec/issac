@@ -12,7 +12,7 @@ namespace Noreut.EditorTools
     [InitializeOnLoad]
     public static class ProjectSetup
     {
-        const string Settings = "Assets/Noreut/Settings", Mats = "Assets/Noreut/Resources/Materials", ScenePath = "Assets/Noreut/Scenes/Main.unity";
+        const string Settings = "Assets/Noreut/Settings", Mats = "Assets/Noreut/Resources/Materials", Lite = "Assets/Noreut/Resources/MaterialsLite", ScenePath = "Assets/Noreut/Scenes/Main.unity";
 
         [Serializable] class MatSpec { public string name, tex, normal; public float r, g, b, a, metallic, smoothness, bump, tiling, emission, cutoff; }
         [Serializable] class MatFile { public MatSpec[] items; }
@@ -23,14 +23,14 @@ namespace Noreut.EditorTools
         }
 
         /// <summary>재질이나 씬 설정이 바뀌면 숫자를 올린다. 새 버전을 덮어쓴 프로젝트도 열 때 알아서 다시 설정된다.</summary>
-        const string Version = "4", Stamp = Settings + "/version.txt";
+        const string Version = "6", Stamp = Settings + "/version.txt";
         static bool UpToDate => File.Exists(ScenePath) && File.Exists(Stamp) && File.ReadAllText(Stamp) == Version;
 
         [MenuItem("토스트게임/프로젝트 다시 설정")]
         public static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            foreach (var d in new[] { Settings, Mats, "Assets/Noreut/Scenes" }) Directory.CreateDirectory(d);
+            foreach (var d in new[] { Settings, Mats, Lite, "Assets/Noreut/Scenes" }) Directory.CreateDirectory(d);
             AssetDatabase.Refresh();
             SetupPipeline();
             SetupMaterials();
@@ -48,23 +48,19 @@ namespace Noreut.EditorTools
         {
             string rp = Settings + "/Renderer.asset", ap = Settings + "/URP.asset";
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rp);
-            if (!renderer)
-            {
-                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-                AssetDatabase.CreateAsset(renderer, rp);
-                renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
-                ResourceReloader.ReloadAllNullIn(renderer, "Packages/com.unity.render-pipelines.universal");
-                renderer.renderingMode = RenderingMode.ForwardPlus;
-                AddAmbientOcclusion(renderer);
-                EditorUtility.SetDirty(renderer);
-            }
+            if (!renderer) { renderer = MakeRenderer(rp); AddAmbientOcclusion(renderer); }
+            var plain = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Settings + "/RendererLite.asset");
+            if (!plain) plain = MakeRenderer(Settings + "/RendererLite.asset"); // 구석 음영이 없는 가벼운 렌더러
+            foreach (var d in new[] { renderer, plain }) { d.renderingMode = RenderingMode.Forward; EditorUtility.SetDirty(d); }
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ap);
             if (!urp) { urp = UniversalRenderPipelineAsset.Create(renderer); AssetDatabase.CreateAsset(urp, ap); }
             urp.supportsHDR = true; urp.msaaSampleCount = 4; urp.shadowDistance = 14; urp.supportsCameraOpaqueTexture = false;
             var so = new SerializedObject(urp);
+            Set(so, "m_RendererDataList", p => { p.arraySize = 2; p.GetArrayElementAtIndex(0).objectReferenceValue = renderer; p.GetArrayElementAtIndex(1).objectReferenceValue = plain; });
+            Set(so, "m_AdditionalLightsPerObjectLimit", p => p.intValue = 8);
             Set(so, "m_AdditionalLightShadowsSupported", p => p.boolValue = true);
             Set(so, "m_SoftShadowsSupported", p => p.boolValue = true);
-            Set(so, "m_AdditionalLightsShadowmapResolution", p => p.intValue = 4096);
+            Set(so, "m_AdditionalLightsShadowmapResolution", p => p.intValue = 2048);
             Set(so, "m_MainLightShadowmapResolution", p => p.intValue = 2048);
             Set(so, "m_ReflectionProbeBoxProjection", p => p.boolValue = true);
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -78,6 +74,15 @@ namespace Noreut.EditorTools
                 QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
             }
             QualitySettings.SetQualityLevel(current, true);
+        }
+
+        static UniversalRendererData MakeRenderer(string path)
+        {
+            var r = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(r, path);
+            r.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            ResourceReloader.ReloadAllNullIn(r, "Packages/com.unity.render-pipelines.universal");
+            return r;
         }
 
         static void AddAmbientOcclusion(UniversalRendererData data)
@@ -135,6 +140,7 @@ namespace Noreut.EditorTools
                     m.renderQueue = (int)RenderQueue.AlphaTest;
                 }
                 EditorUtility.SetDirty(m);
+                MakeLite(s, tex);
             }
             var sky = GetMat("Sky", Shader.Find("Skybox/Panoramic"));
             sky.SetTexture("_MainTex", Tex("sky")); sky.SetFloat("_Rotation", 92); sky.SetFloat("_Exposure", 1.35f);
@@ -149,9 +155,27 @@ namespace Noreut.EditorTools
             }
         }
 
-        static Material GetMat(string name, Shader shader)
+        /// <summary>매우 낮음용 재질: 색과 그림만 남기고 반사, 요철, 그림자 받기를 뺀다. 그림자를 안 받으니 사람이 검게 나올 일도 없다.</summary>
+        static void MakeLite(MatSpec s, Texture2D tex)
         {
-            string p = $"{Mats}/{name}.mat";
+            var m = GetMat(s.name, Shader.Find("Universal Render Pipeline/Simple Lit"), Lite);
+            m.SetColor("_BaseColor", new Color(s.r, s.g, s.b, s.a)); m.SetTexture("_BaseMap", tex); m.SetTextureScale("_BaseMap", Vector2.one * s.tiling);
+            m.SetFloat("_SpecularHighlights", 0); m.SetColor("_SpecColor", Color.black); Key(m, "_SPECULAR_COLOR", false); Key(m, "_SPECGLOSSMAP", false);
+            m.SetFloat("_ReceiveShadows", 0); Key(m, "_RECEIVE_SHADOWS_OFF", true);
+            bool glow = s.emission > .5f; Key(m, "_EMISSION", glow);
+            if (glow) { m.SetColor("_EmissionColor", new Color(s.r, s.g, s.b).linear * Mathf.Min(1, s.emission * .4f)); m.SetTexture("_EmissionMap", tex); }
+            if (s.a < 1) Transparent(m, false);
+            if (s.cutoff > 0)
+            {
+                m.SetFloat("_AlphaClip", 1); m.SetFloat("_Cutoff", s.cutoff); m.SetFloat("_Cull", (float)CullMode.Off);
+                m.EnableKeyword("_ALPHATEST_ON"); m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            EditorUtility.SetDirty(m);
+        }
+
+        static Material GetMat(string name, Shader shader, string folder = Mats)
+        {
+            string p = $"{folder}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(p);
             if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, p); }
             m.shader = shader;

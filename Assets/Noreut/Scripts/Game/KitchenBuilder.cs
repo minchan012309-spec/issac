@@ -119,6 +119,26 @@ namespace Noreut
             if (Application.isPlaying) probe.RenderProbe(); // 조명과 가게가 다 놓인 뒤에 찍어야 금속이 검게 나오지 않는다
         }
 
+        /// <summary>품질에 맞춰 조명과 그림자 수를 줄인다. 매우 낮음은 후처리가 없으니 환경광을 올려 사람과 매장이 어두워지지 않게 한다.</summary>
+        public static void Tune(int quality, float brightness)
+        {
+            var found = GameObject.Find(RootName);
+            if (!found) return;
+            bool lite = quality == 0; float gain = lite ? Mathf.Pow(2, brightness) : 1;
+            RenderSettings.ambientSkyColor = (lite ? new Color(.74f, .74f, .74f) : new Color(.66f, .72f, .80f)) * gain;
+            RenderSettings.ambientEquatorColor = (lite ? new Color(.78f, .76f, .73f) : new Color(.56f, .54f, .50f)) * gain;
+            RenderSettings.ambientGroundColor = (lite ? new Color(.68f, .66f, .63f) : new Color(.52f, .49f, .45f)) * gain;
+            foreach (var l in found.GetComponentsInChildren<Light>(true))
+            {
+                bool key = l.name == "KeyLight", people = l.name == "CustomerLight";
+                l.enabled = !lite || key || people;
+                if (key) l.intensity = lite ? 1.5f * gain : 2.2f;
+                if (people) l.intensity = lite ? 1.2f * gain : 1.6f;
+                var soft = quality > 2 ? LightShadows.Soft : LightShadows.Hard;
+                l.shadows = lite ? LightShadows.None : key ? soft : quality > 1 && l.name == "FillLight" || quality > 1 && l.name == "Sun" ? soft : LightShadows.None;
+            }
+        }
+
         static void Spot(Transform root, string name, Vector3 pos, Vector3 at, Color c, float intensity, float angle, bool shadows)
         {
             var l = new GameObject(name).AddComponent<Light>();

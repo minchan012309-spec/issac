@@ -460,33 +460,6 @@
    "scale": 1
   },
   {
-   "name": "Deco7",
-   "model": "ph_plant",
-   "x": -1.98,
-   "y": 0.73,
-   "z": 2.45,
-   "yaw": 40,
-   "scale": 0.6
-  },
-  {
-   "name": "Deco8",
-   "model": "ph_plant",
-   "x": -1.98,
-   "y": 0.73,
-   "z": 4.3,
-   "yaw": 120,
-   "scale": 0.6
-  },
-  {
-   "name": "Deco9",
-   "model": "ph_bigplant",
-   "x": 2.28,
-   "y": 0,
-   "z": 4.4,
-   "yaw": 0,
-   "scale": 1
-  },
-  {
    "name": "Deco10",
    "model": "ph_clock",
    "x": 1.62,
@@ -515,7 +488,7 @@
   },
   {
    "name": "Deco13",
-   "model": "ph_crate",
+   "model": "ph_box",
    "x": -0.48,
    "y": 0.464,
    "z": -1.8,
@@ -524,7 +497,7 @@
   },
   {
    "name": "Deco14",
-   "model": "ph_crate",
+   "model": "ph_box",
    "x": 0.1,
    "y": 0.464,
    "z": -1.8,
@@ -596,7 +569,7 @@
   },
   {
    "name": "Deco22",
-   "model": "ph_crate",
+   "model": "ph_box",
    "x": 0.26,
    "y": 1.874,
    "z": -1.8,

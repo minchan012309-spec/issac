@@ -12,7 +12,7 @@ namespace Noreut
         public static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => cache.Clear();
+        static void Reset() { cache.Clear(); lite = false; }
 
         public static T Load<T>(string path) where T : UnityEngine.Object
         {
@@ -24,7 +24,31 @@ namespace Noreut
             return a;
         }
 
-        public static Material Mat(string name) => Load<Material>("Materials/" + name);
+        static bool lite;
+        /// <summary>매우 낮음에서는 반사와 그림자 계산이 없는 가벼운 재질을 쓴다. 이름이 같아 바꿔 끼워도 나머지 코드는 그대로다.</summary>
+        public static Material Mat(string name)
+        {
+            if (lite) { var m = Resources.Load<Material>("MaterialsLite/" + name); if (m) return m; }
+            return Load<Material>("Materials/" + name);
+        }
+
+        public static void UseLite(bool on)
+        {
+            if (lite == on) return;
+            lite = on;
+            string from = on ? "Materials/" : "MaterialsLite/";
+            foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var ms = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    if (!ms[i] || Resources.Load<Material>(from + ms[i].name) != ms[i]) continue;
+                    var m = Mat(ms[i].name);
+                    if (m && m != ms[i]) { ms[i] = m; changed = true; }
+                }
+                if (changed) r.sharedMaterials = ms;
+            }
+        }
         public static Texture2D Tex(string name) => Load<Texture2D>("Textures/" + name);
 
         /// <summary>FBX를 생성하고, FBX 안의 재질 이름과 같은 프로젝트 재질로 바꿔 끼운다.</summary>

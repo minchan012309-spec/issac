@@ -55,7 +55,7 @@
 
 ## 외부 에셋
 
-[Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, stone_alley_03(재질과 거리). modern_ceiling_lamp_01, potted_plant_01, potted_plant_04, wooden_table_02, painted_wooden_chair_01, wall_clock, standing_chalkboard_01, cardboard_box_01, plastic_crate_02, wooden_cutting_board, long_life_food, multi_cleaner_5_litre, security_camera_01(소품).
+[Poly Haven](https://polyhaven.com) CC0: oak_veneer_01, black_walnut_veneer_01, floor_tiles_06, brick_wall_001, curly_teddy_natural, stone_alley_03(재질과 거리). modern_ceiling_lamp_01, potted_plant_04, wooden_table_02, painted_wooden_chair_01, wall_clock, standing_chalkboard_01, cardboard_box_01, wooden_cutting_board, long_life_food, multi_cleaner_5_litre, security_camera_01(소품).
 
 손님: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, `Resources/Models/Rocketbox-LICENSE.md`). `Tools/Blender/people.py`로 얼굴과 옷을 조합해 변환했습니다.
 

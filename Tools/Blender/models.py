@@ -4,12 +4,12 @@ import json, math, os, random, sys
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector
-from skimage.measure import marching_cubes
 from scipy.ndimage import gaussian_filter
 
 ROOT = sys.argv[1]; ONLY = set(sys.argv[2:])
 OUT = os.path.join(ROOT, "Assets/Noreut/Resources/Models")
 parts = []
+HQ = False  # True면 텍스처로 구울 원본을 만든다. 게임에는 가벼운 모양만 내보낸다.
 V = lambda p: Vector((-p[0], -p[2], p[1]))
 
 def getmat(n): return bpy.data.materials.get(n) or bpy.data.materials.new(n)
@@ -37,6 +37,7 @@ def box(size, pos, mat, bev=.004, seg=3, uv=1., name="box", rot=(0, 0, 0), taper
     x, y, z = (s / 2 for s in size)
     vs = [(sx * x * (taper if sy < 0 else 1), sy * y, sz * z * (taper if sy < 0 else 1)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
     ob = mesh(name, [spin(v, rot, pos) for v in vs], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mat, smooth=True); recalc(ob)
+    if not HQ: seg = 1; bev = bev if bev > .006 else 0
     if bev:
         b = bmesh.new(); b.from_mesh(ob.data); bmesh.ops.bevel(b, geom=b.edges[:], offset=min(bev, min(size) * .45), segments=seg, profile=.5, affect='EDGES'); b.to_mesh(ob.data); b.free()
         for p in ob.data.polygons: p.use_smooth = True
@@ -50,8 +51,8 @@ def spin(v, r, o=(0, 0, 0)):
     x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
     x, y = x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c)
     return (x + o[0], y + o[1], z + o[2])
-def lathe(prof, pos, mat, n=48, name="lathe", rot=(0, 0, 0), uvs=(4, 1), sharp=40):
-    vs, uv, fs = [], [], []
+def lathe(prof, pos, mat, n=0, name="lathe", rot=(0, 0, 0), uvs=(4, 1), sharp=40):
+    vs, uv, fs = [], [], []; n = (n or 48) if HQ else min(n or 18, 18)
     L = len(prof)
     for j in range(n + 1):
         a = 2 * math.pi * j / n
@@ -71,7 +72,7 @@ def quad(w, h, pos, mat, face="front", rot=(0, 0, 0), name="quad"):
     if ob.data.polygons[0].normal.dot(want) < 0: ob.data.flip_normals()
     return ob
 def curved_label(r, h, y, ang, mat, pos=(0, 0, 0)):
-    n = 16; vs, uv, fs = [], [], []
+    n = 16 if HQ else 8; vs, uv, fs = [], [], []
     for j in range(n + 1):
         a = math.radians(-ang / 2 + ang * j / n)
         for k in (0, 1): vs.append((pos[0] + r * math.sin(a), pos[1] + y + h * k, pos[2] - r * math.cos(a))); uv.append((j / n, k))
@@ -82,11 +83,12 @@ def curved_label(r, h, y, ang, mat, pos=(0, 0, 0)):
 def field(seed, sig, n=128):
     r = np.random.default_rng(seed); a = gaussian_filter(r.standard_normal((n, n)), sig, mode="wrap"); a /= abs(a).max()
     return lambda u, v: float(a[int(v * (n - 1)) % n, int(u * (n - 1)) % n])
-def slab(w, d, h, mats, p=5, amp=.0008, sig=5, seed=1, droop=0., wave=None, pos=(0, 0, 0), nr=18, na=72, wob=0., name="slab", rot=0):
+def slab(w, d, h, mats, p=5, amp=.0008, sig=5, seed=1, droop=0., wave=None, pos=(0, 0, 0), nr=0, na=0, wob=0., name="slab", rot=0):
     """윗면/아랫면/옆면 재질이 따로인 얇은 음식 판."""
+    nr, na, ns, nb = (nr or 18, na or 72, 5, 6) if HQ else (min(nr or 3, 3), min(na or 28, 28), 2, 1)
     f = field(seed, sig); g = field(seed + 9, 3); vs, uv, fs, fm = [], [], [], []; rows = []
     rad = min(h * .5, .009)
-    prof = [("t", i / nr) for i in range(nr + 1)] + [("s", k / 6) for k in range(1, 6)] + [("b", 1 - i / 6) for i in range(7)]
+    prof = [("t", i / nr) for i in range(nr + 1)] + [("s", k / (ns + 1)) for k in range(1, ns + 1)] + [("b", 1 - i / nb) for i in range(nb + 1)]
     for kind, t in prof:
         for j in range(na):
             a = 2 * math.pi * j / na; c, s_ = math.cos(a), math.sin(a); R = (abs(c) ** p + abs(s_) ** p) ** (-1 / p)
@@ -102,7 +104,7 @@ def slab(w, d, h, mats, p=5, amp=.0008, sig=5, seed=1, droop=0., wave=None, pos=
             vs.append(spin((x, y, z), (0, rot, 0), pos)); uv.append((U, W))
     n = len(prof)
     for i in range(n - 1):
-        for j in range(na): k = (j + 1) % na; fs.append((i*na+j, i*na+k, (i+1)*na+k, (i+1)*na+j)); fm.append(0 if i < nr else 1 if i >= nr + 5 else 2)
+        for j in range(na): k = (j + 1) % na; fs.append((i*na+j, i*na+k, (i+1)*na+k, (i+1)*na+j)); fm.append(0 if i < nr else 1 if i >= nr + ns else 2)
     ob = mesh(name, vs, fs, mats, uv, fm); b = bmesh.new(); b.from_mesh(ob.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(ob.data); b.free(); return ob
 def tube(pts, r, mat, n=8, flat=1., name="tube", closed_caps=True, uv=(1, 6)):
     pts = [np.array(p, float) for p in pts]; vs, uvs, fs = [], [], []
@@ -124,26 +126,9 @@ def shreds(count, R, mats, y0, dy, L=(.03, .06), w=.0028, seed=0, dome=0., flat=
             t = k / 7 - .5; ang = th + c * t; rr = min(1, math.hypot(x, z) / R)
             pts.append((pos[0] + x + math.cos(ang) * l * t, pos[1] + y + dome * (1 - rr * rr) + tilt * l * t + .004 * math.sin(t * 5 + i), pos[2] + z + math.sin(ang) * l * t))
         tube(pts, [w * (.55 if k in (0, 7) else 1) for k in range(8)], mats[r.randrange(len(mats))], n=n, flat=flat, name=name, uv=(.05, .25))
-def sdf(prims, lo, hi, res, k, mat, name, cut=None, smooth=1.):
-    ax = [np.arange(lo[i], hi[i] + res, res) for i in range(3)]; X, Y, Z = np.meshgrid(*ax, indexing="ij"); d = np.full(X.shape, 9.)
-    for pr in prims:
-        if pr[0] == "c":  # 양 끝 반지름이 다른 캡슐
-            _, a, b, r1, r2 = pr; a, b = np.array(a, float), np.array(b, float); ab = b - a
-            t = np.clip(((X-a[0])*ab[0] + (Y-a[1])*ab[1] + (Z-a[2])*ab[2]) / (ab @ ab + 1e-12), 0, 1)
-            e = np.sqrt((X-a[0]-t*ab[0])**2 + (Y-a[1]-t*ab[1])**2 + (Z-a[2]-t*ab[2])**2) - (r1 + (r2-r1)*t)
-        else:
-            _, c, r = pr; q = np.sqrt(((X-c[0])/r[0])**2 + ((Y-c[1])/r[1])**2 + ((Z-c[2])/r[2])**2); e = (q - 1) * min(r)
-        h = np.clip(.5 + .5 * (d - e) / k, 0, 1); d = d * (1 - h) + e * h - k * h * (1 - h)
-    if cut is not None: d = np.maximum(d, cut(X, Y, Z))
-    d = gaussian_filter(d, smooth); vs, fs, _, _ = marching_cubes(d, 0); vs = vs * res + np.array(lo)
-    ob = recalc(mesh(name, vs.tolist(), [tuple(int(i) for i in f) for f in fs], mat))
-    if len(fs) > 9000:  # 밀도만 줄이고 실루엣은 유지
-        m = ob.modifiers.new("d", "DECIMATE"); m.ratio = 9000 / len(fs); bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier="d")
-        ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
-    return boxuv(ob, 4)
 def ball(c, r, mat, name="ball", n=24):
-    r = (r,) * 3 if not isinstance(r, tuple) else r
-    ob = lathe([(math.sin(math.pi * i / 14), -math.cos(math.pi * i / 14)) for i in range(15)], (0, 0, 0), mat, n=n, name=name, sharp=180)
+    r = (r,) * 3 if not isinstance(r, tuple) else r; k = 14 if HQ else 5
+    ob = lathe([(math.sin(math.pi * i / k), -math.cos(math.pi * i / k)) for i in range(k + 1)], (0, 0, 0), mat, n=n if HQ else 7, name=name, sharp=180)
     for v in ob.data.vertices: v.co = Vector((v.co.x * r[0], v.co.y * r[2], v.co.z * r[1])) + V(c)
     return ob
 def join(name, obs):
@@ -157,33 +142,44 @@ def join(name, obs):
 def bread(): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], p=5, amp=.00025, sig=7, wob=.02)
 def egg(): slab(.146, .142, .013, ["EggA", "EggB", "EggA"], p=4, amp=.0009, sig=6, seed=4, wob=.07)
 def ham(): slab(.136, .136, .0055, ["HamA", "HamB", "HamRim"], p=2, amp=.0003, sig=12, seed=5)
+def ribbon(w, d, mats, amp, pos, ph, rot=0, n=12):
+    """물결치는 얇은 띠. 윗면과 아랫면만 있다."""
+    vs, uv, fs, fm = [], [], [], []
+    for side in (0, 1):
+        for i in range(n + 1):
+            for j in (0, 1): x = (i / n - .5) * w; vs.append(spin((x, amp * (1 + math.sin(x * 95 + ph)) + (.0035 if side == 0 else 0), (j - .5) * d * (1 + .04 * math.sin(i * 1.9 + j))), (0, rot, 0), pos)); uv.append((i / n, j))
+        o = side * (n + 1) * 2; fs += [(o + 2*i, o + 2*i+1, o + 2*i+3, o + 2*i+2) for i in range(n)]; fm += [side] * n
+    o = (n + 1) * 2
+    for j in (0, 1): fs += [(2*i + j, 2*i + 2 + j, o + 2*i + 2 + j, o + 2*i + j) for i in range(n)]; fm += [0] * n
+    return recalc(mesh("ribbon", vs, fs, mats, uv, fm))
 def bacon():
-    for i in range(3): slab(.152, .05, .004, ["BaconA", "BaconB", "BaconA"], p=9, amp=.0004, sig=8, seed=6 + i, wave=lambda x, z, i=i: .0045 * math.sin(x * 95 + i * 2) + .0045, pos=(0, 0, (i - 1) * .043), wob=.03, rot=(i - 1) * 1.5)
+    for i in range(3): ribbon(.152, .05, ["BaconA", "BaconB"], .0045, (0, 0, (i - 1) * .045), i * 2, (i - 1) * 1.5)
 def bulgogi():
     slab(.13, .13, .009, ["BulgogiA", "BulgogiB", "BulgogiA"], p=3, amp=.0012, sig=4, seed=9, wob=.12)
-    shreds(46, .054, ["BulgogiA"], .008, .008, L=(.03, .055), w=.0062, seed=3, flat=.4, n=6)
-def cheese(): slab(.142, .142, .0035, ["Cheese"] * 3, p=16, amp=.0001, droop=.012, nr=20, pos=(0, .002, 0), rot=9)
-def cabbage(): shreds(130, .058, ["Cabbage"], .002, .012, seed=1)
+    r = random.Random(3)
+    for i in range(7): a = i * .9 + .3; q = .034 if i else 0; slab(.05, .026, .008, ["BulgogiA"] * 3, p=2.4, amp=.001, seed=i, pos=(math.cos(a) * q, .006, math.sin(a) * q), nr=1, na=10, rot=r.uniform(0, 360), wob=.15)
+def cheese(): slab(.142, .142, .0035, ["Cheese"] * 3, p=16, amp=.0001, droop=.012, pos=(0, .002, 0), rot=9)
+def cabbage():  # 빵 위에는 채 썬 것 몇 가닥만 올린다
+    r = random.Random(1)
+    for i in range(14):
+        a = i * 2.4; q = .05 * math.sqrt((i + .5) / 14); x, z, th = q * math.cos(a), q * math.sin(a), r.uniform(0, 6.28); L = r.uniform(.05, .075)
+        tube([(x + math.cos(th + k * .5) * L * (k / 3 - .5), .004 + (i % 3) * .003 + .003 * (k % 2), z + math.sin(th + k * .5) * L * (k / 3 - .5)) for k in range(4)], .0048, ["Cabbage"][0], n=4, flat=.4, uv=(.05, .25))
 def pickle():
-    for i, (x, z) in enumerate([(-.034, -.03), (.034, -.033), (0, .035), (-.045, .03), (.046, .026)]): slab(.05, .05, .004, ["Pickle"] * 3, p=2, amp=.0002, sig=9, seed=i, pos=(x, .001 + .003 * (i % 2), z), nr=6, na=40, rot=i * 40)
-def corn():
-    r = random.Random(4)
-    for i in range(130):
-        a, q = r.uniform(0, 6.28), math.sqrt(r.random()) * .058; ball((q * math.cos(a), .005 + r.random() * .008, q * math.sin(a)), (.0052, .0042, .0044), "PlasticYolk" if i % 7 else "SauceMayo", n=9)
+    for i, (x, z) in enumerate([(-.034, -.03), (.034, -.033), (0, .035), (-.045, .03), (.046, .026)]): slab(.05, .05, .004, ["Pickle"] * 3, p=2, amp=.0002, sig=9, seed=i, pos=(x, .001 + .003 * (i % 2), z), nr=1, na=14, rot=i * 40)
+def corn():  # 빵에 뿌리면 알갱이 여섯 개
+    for i, (x, z) in enumerate([(-.03, -.028), (.026, -.036), (0, 0), (-.04, .022), (.04, .016), (.006, .042)]): ball((x, .0085, z), (.0135, .0085, .0115), "PlasticYolk")
 def sauce():
-    pts = [];
-    for i in range(121):
-        t = i / 120; pts.append((.054 * math.sin(t * 2 * math.pi * 4.5) * (1 - .15 * abs(t * 2 - 1)), .0032 + .0008 * math.sin(i * 1.7), -.054 + .108 * t))
-    tube(pts, [.0042 + .0011 * math.sin(i * .9) for i in range(121)], "SauceSweet", n=10, flat=.75)
+    n = 48; pts = [(.054 * math.sin(i / n * 2 * math.pi * 4.5) * (1 - .15 * abs(i / n * 2 - 1)), .0032, -.054 + .108 * i / n) for i in range(n + 1)]
+    tube(pts, .0045, "SauceSweet", n=5, flat=.75)
 def sugar():
     r = random.Random(2)
-    for i in range(260): a, q = r.uniform(0, 6.28), math.sqrt(r.random()) * .058; s = r.uniform(.0009, .0018); box((s, s, s), (q * math.cos(a), .001, q * math.sin(a)), "SugarGrain", bev=0, rot=(r.random() * 90, r.random() * 90, 0))
+    for i in range(36): a, q = r.uniform(0, 6.28), math.sqrt(r.random()) * .056; k = r.uniform(.002, .0034); box((k, k, k), (q * math.cos(a), .001, q * math.sin(a)), "SugarGrain", bev=0, rot=(r.random() * 90, r.random() * 90, 0))
 def wrapped():
-    slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, pos=(0, .006, .018)); slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, pos=(0, .045, .018)); slab(.146, .146, .02, ["EggA"] * 3, p=4, amp=.0012, seed=4, wob=.06, pos=(0, .026, .017))
-    slab(.166, .158, .074, ["Paper"] * 3, p=9, amp=.0016, sig=5, seed=12, pos=(0, -.001, -.022), nr=22, na=96)
-    for s in (-1, 1): box((.05, .0016, .1), (s * .055, .0755, -.035), "Paper", bev=.0006, rot=(0, s * 22, 0), uv=5)
+    for y in (.006, .045): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, pos=(0, y, .018))
+    slab(.146, .146, .02, ["EggA"] * 3, p=4, amp=.0012, seed=4, wob=.06, pos=(0, .026, .017)); slab(.166, .158, .074, ["Paper"] * 3, p=9, amp=.0016, sig=5, seed=12, pos=(0, -.001, -.022))
+    for s in (-1, 1): box((.05, .0016, .1), (s * .055, .0755, -.035), "Paper", bev=0, rot=(0, s * 22, 0), uv=5)
     cyl(.02, .0018, (0, .0765, -.045), "PlasticRed", bev=.0006)
-def eggshell(): lathe([(.0215 * math.sin(math.pi * i / 16) * (1 + .13 * math.cos(math.pi * i / 16)), .027 - .027 * math.cos(math.pi * i / 16)) for i in range(17)], (0, 0, 0), "Egg Shell", n=24)
+def eggshell(): lathe([(.0215 * math.sin(math.pi * i / 7) * (1 + .13 * math.cos(math.pi * i / 7)), .027 - .027 * math.cos(math.pi * i / 7)) for i in range(8)], (0, 0, 0), "Egg Shell", n=24)
 def melt(): slab(.17, .165, .0016, ["ButterMelt"] * 3, p=2.4, amp=.0002, seed=22, wob=.22, nr=8)
 
 # ================= 도구·주방 =================
@@ -201,24 +197,33 @@ def pan():
     for s in (-1, 1): box((t, h, d), (s * w / 2, -h / 2, 0), "Steel", .001); box((w, h, t), (0, -h / 2, s * d / 2), "Steel", .001); box((.012, .003, d + .022), (s * (w / 2 + .005), .001, 0), "Steel", .001); box((w + .02, .003, .012), (0, .001, s * (d / 2 + .005)), "Steel", .001)
     box((w, t, d), (0, -h, 0), "Steel", .001)
 def rail(): box((1.26, .13, .26), (0, -.07, 0), "Steel", .01, uv=1.3); box((1.2, .004, .22), (0, -.0035, 0), "SteelDark", .001)
-def fill_cabbage(): slab(.144, .194, .02, ["Cabbage"] * 3, p=9, amp=.003, sig=6, pos=(0, -.025, 0)); shreds(210, .064, ["Cabbage"], -.008, .02, seed=2, dome=.016, sq=True, rz=.085)
-def fill_corn():
+def full_cabbage(): slab(.144, .194, .02, ["Cabbage"] * 3, p=9, amp=.003, sig=6, pos=(0, -.025, 0)); shreds(210, .064, ["Cabbage"], -.008, .02, seed=2, dome=.016, sq=True, rz=.085)
+def full_corn():
     slab(.144, .194, .02, ["Corn"] * 3, p=9, amp=.0025, pos=(0, -.024, 0)); r = random.Random(1)
     for i in range(300): x, z = r.uniform(-.066, .066), r.uniform(-.09, .09); ball((x, -.002 + r.random() * .008 + .01 * math.cos(x * 20) * math.cos(z * 14), z), (.0058, .0046, .005), "PlasticYolk" if i % 7 else "SauceMayo", n=8)
-def fill_pickle():
+def full_pickle():
     r = random.Random(5)
     for i in range(46): slab(.05, .05, .0045, ["Pickle"] * 3, p=2, amp=.0002, seed=i, pos=(r.uniform(-.047, .047), -.03 + i * .0007, r.uniform(-.07, .07)), nr=4, na=28, rot=r.uniform(0, 360), wave=lambda x, z, k=r.uniform(-.35, .35): x * k)
 def fill_cheese():
-    for i in range(9): slab(.128, .128, .0036, ["Cheese"] * 3, p=16, amp=.0001, pos=(0, -.024 + i * .0045, -.012 + i * .003), nr=6, na=60, rot=(i * 37 % 9) - 4)
+    for i in range(4): slab(.128, .128, .0085, ["Cheese"] * 3, p=16, amp=.0001, pos=(0, -.024 + i * .0095, -.012 + i * .005), nr=1, na=20, rot=(i * 37 % 9) - 4)
 def fill_ham():
-    for i in range(9): slab(.128, .128, .005, ["HamA", "HamB", "HamRim"], p=2, amp=.0005, seed=i, pos=(0, -.03 + i * .0056, -.028 + i * .007), nr=8, na=48, rot=i * 50)
-def fill_bacon():
+    for i in range(5): slab(.128, .128, .009, ["HamA", "HamB", "HamRim"], p=2, amp=.0005, seed=i, pos=(0, -.03 + i * .010, -.024 + i * .011), nr=1, na=20, rot=i * 50)
+def full_bacon():
     for i in range(12): slab(.13, .036, .004, ["BaconA", "BaconB", "BaconA"], p=9, amp=.0004, seed=i, pos=(0, -.014 + (i // 4) * .009, -.066 + (i % 4) * .044), wave=lambda x, z, i=i: .004 * math.sin(x * 95 + i), rot=(i * 31 % 7) - 3, nr=8, na=48)
-def fill_bulgogi(): slab(.144, .194, .02, ["BulgogiA"] * 3, p=9, amp=.004, sig=6, pos=(0, -.025, 0)); shreds(130, .06, ["BulgogiA"], -.008, .018, L=(.03, .055), w=.0065, seed=6, dome=.012, sq=True, rz=.08, n=6)
+def full_bulgogi(): slab(.144, .194, .02, ["BulgogiA"] * 3, p=9, amp=.004, sig=6, pos=(0, -.025, 0)); shreds(130, .06, ["BulgogiA"], -.008, .018, L=(.03, .055), w=.0065, seed=6, dome=.012, sq=True, rz=.08, n=6)
+def mound(name):
+    """bake.py가 재 둔 높이로 만든 덩어리 하나. 알갱이는 구워 둔 그림이 보여 준다."""
+    def f():
+        H = json.load(open(os.path.join(ROOT, "Tools/assets/mounds.json")))[name]; nz, nx = len(H), len(H[0]); vs, uv = [], []
+        for j in range(nz):
+            for i in range(nx): vs.append(((i / (nx - 1) - .5) * .146, H[j][i], (j / (nz - 1) - .5) * .196)); uv.append((i / (nx - 1), j / (nz - 1)))
+        ob = mesh("mound", vs, [(j*nx+i, (j+1)*nx+i, (j+1)*nx+i+1, j*nx+i+1) for j in range(nz - 1) for i in range(nx - 1)], "Fill_" + name, uv); ob.data.update()
+        if sum(p.normal.z for p in ob.data.polygons) < 0: ob.data.flip_normals()
+    return f
 def breadbin():
     box((.21, .016, .36), (0, .008, 0), "Wood", .004, uv=2)
     for s in (-1, 1): box((.012, .06, .36), (s * .1, .04, 0), "Wood", .004, uv=2)
-    for i in range(12): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, seed=1 + i, pos=(((i * 7) % 5 - 2) * .002, .017 + (i % 6) * .0215, -.09 + .175 * (i // 6)), rot=(i * 13 % 9) - 4, nr=10, na=56)
+    for i in range(12): slab(.15, .15, .021, ["BreadA", "BreadB", "Crust"], amp=.00025, sig=7, seed=1 + i, pos=(((i * 7) % 5 - 2) * .002, .017 + (i % 6) * .0215, -.09 + .175 * (i // 6)), rot=(i * 13 % 9) - 4, nr=1, na=20)
 def buttertub():
     lathe([(0, .004), (.052, .004), (.058, .01), (.066, .075), (.07, .078), (.07, .082), (.063, .082), (.06, .06), (0, .06)], (0, 0, 0), "PlasticWhite"); slab(.121, .121, .012, ["Butter"] * 3, p=2, amp=.0022, sig=7, seed=3, pos=(0, .058, 0)); curved_label(.0655, .046, .018, 100, "LabelButter")
 def brush():
@@ -229,8 +234,8 @@ def eggcrate():
     box((.27, .02, .27), (0, .01, 0), "Cardboard", .006)
     for i in range(5):
         for j in range(5):
-            x, z = (i - 2) * .05, (j - 2) * .05; lathe([(.026, .018), (.0245, .034), (.0215, .034), (.02, .02)], (x, 0, z), "Cardboard", n=16)
-            if (i, j) not in ((0, 0), (1, 0), (0, 1)): lathe([(.0215 * math.sin(math.pi * k / 12) * (1 + .13 * math.cos(math.pi * k / 12)), .027 - .027 * math.cos(math.pi * k / 12)) for k in range(13)], (x, .02, z), "Egg Shell", n=20)
+            x, z = (i - 2) * .05, (j - 2) * .05; lathe([(.026, .018), (.0245, .034), (.0215, .034), (.02, .02)], (x, 0, z), "Cardboard", n=7)
+            if (i, j) not in ((0, 0), (1, 0), (0, 1)): lathe([(.0215 * math.sin(math.pi * k / 5) * (1 + .13 * math.cos(math.pi * k / 5)), .027 - .027 * math.cos(math.pi * k / 5)) for k in range(6)], (x, .02, z), "Egg Shell", n=9)
 def bottle(label, sauce):
     def f():
         lathe([(0, 0), (.028, 0), (.032, .004), (.032, .118), (.029, .13), (.02, .138), (.02, .142), (0, .142)], (0, 0, 0), sauce); lathe([(.0225, .136), (.0225, .15), (.02, .153), (.009, .158), (.0035, .192), (.0025, .193), (0, .193)], (0, 0, 0), "PlasticWhite"); curved_label(.0325, .064, .034, 120, label)
@@ -240,7 +245,7 @@ def shaker():
     for i in range(7): a = i * 6.28 / 6; q = 0 if i == 6 else .012; cyl(.0018, .002, (q * math.cos(a), .1295 if i < 6 else .1315, q * math.sin(a)), "PlasticBlack", bev=.0002, n=10)
 def paperstack():
     r = random.Random(3)
-    for i in range(12): quadbox = box((.24, .0014, .24), (r.uniform(-.003, .003), .001 + i * .0015, r.uniform(-.003, .003)), "Paper", bev=.0003, seg=1, rot=(0, r.uniform(-2.5, 2.5), 0), uv=3.4)
+    for i in range(5): quadbox = box((.24, .0036, .24), (r.uniform(-.003, .003), .002 + i * .0036, r.uniform(-.003, .003)), "Paper", bev=0, rot=(0, r.uniform(-2.5, 2.5), 0), uv=3.4)
 def glovebox(): box((.23, .085, .125), (0, .0425, 0), "PlasticWhite", .004); quad(.21, .072, (0, .043, -.0632), "LabelGloves"); lathe([(.03, .0), (.024, .002), (0, .002)], (0, .086, 0), "PlasticBlack"); shreds(9, .018, ["Glove"], .088, .012, L=(.03, .05), w=.008, seed=2)
 def trash(): lathe([(0, 0), (.1, 0), (.105, .01), (.125, .32), (.13, .325), (.13, .335), (.12, .335), (.1, .03), (0, .03)], (0, 0, 0), "PlasticBlack"); lathe([(.126, .3), (.134, .335), (.128, .345), (.118, .33)], (0, 0, 0), "PlasticYolk")
 def tablet(): box((.2, .25, .012), (0, .15, 0), "PlasticBlack", .006, rot=(-14, 0, 0)); quad(.184, .232, (0, .15 - .0015, -.0068), "Tablet", rot=(-14, 0, 0)); box((.12, .012, .11), (0, .006, .03), "Steel", .004); box((.03, .12, .012), (0, .07, .035), "Steel", .003, rot=(18, 0, 0))
@@ -297,27 +302,11 @@ def plant():
     for i in range(26): a = r.uniform(0, 6.28); l = r.uniform(.05, .1); tube([(0, .07, 0), (math.cos(a) * l * .4, .07 + l * .9, math.sin(a) * l * .4), (math.cos(a) * l, .07 + l * 1.1, math.sin(a) * l)], [.002, .012, .001], "Leaf", n=6, flat=.2)
 def napkin(): box((.11, .1, .09), (0, .05, 0), "Steel", .006); box((.085, .085, .02), (0, .055, -.045), "PaperPlain", .003)
 
-# ================= 손·손님 =================
-def hand(pose):
-    def f():
-        P = [("c", (-.006, -.01, -.42), (0, 0, -.1), .046, .031), ("c", (0, 0, -.1), (0, 0, -.05), .031, .029)]
-        tips = [(-.034, .078, .0085), (-.012, .092, .009), (.011, .086, .0088), (.031, .068, .0076)]
-        for x, L, r in tips:
-            P.append(("c", (x * .55, 0, -.055), (x, .002, .025), .016, .0125)); a = (x, .002, .025); L -= .0
-            bend = {"open": (6, 12, 10), "grip": (42, 78, 52)}[pose]; ang = 0
-            for q, (sg, b) in enumerate(zip((.44, .32, .24), bend)):
-                ang += math.radians(b); e = (a[0] + x * .06 * (pose == "open"), a[1] - math.sin(ang) * L * sg, a[2] + math.cos(ang) * L * sg); P.append(("c", a, e, r * (1.12 - .1 * q), r * (1.02 - .1 * q))); a = e
-        t = [(-.02, -.006, -.06), (-.046, -.012, -.022), (-.058, -.018, .012), (-.055, -.022, .038)] if pose == "open" else [(-.02, -.008, -.06), (-.04, -.024, -.022), (-.034, -.04, .01), (-.016, -.047, .03)]
-        for i in range(3): P.append(("c", t[i], t[i+1], (.0165, .0125, .0105)[i], (.013, .011, .009)[i]))
-        g = sdf(P, (-.1, -.12, -.24), (.09, .06, .14), .0021, .006, "Glove", "Glove", smooth=.8)
-        lathe([(.036, -.235), (.0385, -.232), (.0385, -.224), (.035, -.22)], (-.003, -.005, 0), "Glove", rot=(0, 0, 0)) if 0 else None
-        sdf([("c", (-.012, -.022, -.62), (-.003, -.005, -.225), .062, .046)], (-.1, -.12, -.68), (.09, .08, -.16), .005, .01, "Sleeve", "Sleeve", cut=lambda X, Y, Z: Z + .19 + .003 * np.sin(np.arctan2(Y, X) * 7))
-    return f
 GROUPED = set()
 M = dict(bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
-    griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=fill_cabbage, fill_corn=fill_corn, fill_pickle=fill_pickle, fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=fill_bacon, fill_bulgogi=fill_bulgogi,
+    griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=mound("cabbage"), fill_corn=mound("corn"), fill_pickle=mound("pickle"), fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=mound("bacon"), fill_bulgogi=mound("bulgogi"),
     breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"),
-    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin, hand_open=hand("open"), hand_grip=hand("grip"))
+    shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); tot = 0
@@ -329,7 +318,8 @@ if __name__ == "__main__":
             for o in parts: by.setdefault(o.name.split(".")[0], []).append(o)
             for k, v in by.items(): join(k, v)
         else: join(n, list(parts))
-        tris = sum(len(p.vertices) - 2 for o in parts for p in o.data.polygons); tot += tris
+        tris = sum(len(p.vertices) - 2 for o in parts for p in o.data.polygons)
+        tot += tris
         bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, n + ".fbx"), axis_forward="-Z", axis_up="Y", bake_space_transform=True, apply_scale_options="FBX_SCALE_ALL", object_types={"MESH"}, mesh_smooth_type="OFF", use_tspace=False, add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
         print(f"{n}:{tris}", end="  ", flush=True)
     print("\ntotal", tot)

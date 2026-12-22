@@ -89,7 +89,7 @@ rawb = mix(bul, hexc("c4554a"), .45)
 for i, d in enumerate(STAGES):
     save(f"ham_{i}", grilled(ham, d, hm)); save(f"bacon_{i}", grilled(bacon, d, noise(N, 9), "3d160f"))
     save(f"bulgogi_{i}", grilled(mix(rawb, bul, min(d, 1)), d * .8, hm))
-normal("bulgogi", bulH, 4); normal("bacon", fat * .6 + noise(N, 5) * .4, 5)
+normal("glove", noise(N, 9) * .7 + noise(N, 2) * .3, 5); normal("skin", noise(N, 2) * .6 + noise(N, 7) * .4, 4); normal("bulgogi", bulH, 4); normal("bacon", fat * .6 + noise(N, 5) * .4, 5)
 
 # ---------- 채소·기타 ----------
 cb, ch = strands(N, 900, (12, 24), 5, ["dfeab0", "f4f5e4", "c9dd92", "eef0cf", "b4d07c"], Image.new("RGB", (N, N), (170, 190, 110)))
@@ -169,9 +169,10 @@ mat("PlasticWhite", "f3f1ea", smooth=.55); mat("PlasticBlack", "1c1e20", smooth=
 mat("Paper", tex="paper", smooth=.22); mat("PaperPlain", "fbf5e6", smooth=.12); mat("Cardboard", "b98d5c", smooth=.08); mat("Glass", "e2f0f2", smooth=.95, alpha=.1)
 mat("Plaster", "f4ead6", smooth=.12); mat("Ceiling", "f7f3ea", smooth=.05); mat("Panel", "fff6e6", smooth=.3, emit=3.); mat("Bench", "b5452c", smooth=.3); mat("PosterA", tex="poster_a", smooth=.35, emit=.12); mat("PosterB", tex="poster_b", smooth=.35, emit=.12)
 for m_ in [q for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../assets/polyhaven.json"))).values() for q in v["materials"]]: mat(m_["name"], tex=m_["tex"], nrm=m_["nrm"], metal=m_["metal"], smooth=m_["smooth"], alpha=m_["alpha"], cut=m_["cut"])
+for k in ("cabbage", "corn", "pickle", "bacon", "bulgogi"): mat("Fill_" + k, tex="fill_" + k, smooth=.4)
 mat("Sign", tex="sign", smooth=.4, emit=.35); mat("Menu", tex="menu", smooth=.3, emit=.12); mat("Staff", tex="staff", smooth=.3); mat("Tablet", tex="tablet", smooth=.85, emit=.9); mat("Lamp", "ffd9a0", smooth=.5, emit=4.)
 for k, l in (("Sweet", "sweet"), ("Ketchup", "ketchup"), ("Mayo", "mayo"), ("Spicy", "spicy"), ("Sugar", "sugar"), ("Butter", "butter"), ("Gloves", "gloves")): mat("Label" + k, tex="label_" + l, smooth=.5)
-mat("Egg Shell", "e9b98c", smooth=.35); mat("Glove", "20262b", smooth=.62); mat("Sleeve", "ffb92e", smooth=.1)
+mat("Egg Shell", "e9b98c", smooth=.35); mat("Glove", "23282d", nrm="glove", smooth=.52, bump=.5); mat("Skin", "d8a684", nrm="skin", smooth=.34, bump=.35); mat("Sleeve", "ffb92e", smooth=.1)
 for p_ in ("k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9"):  # Rocketbox 손님
     mat(f"p_{p_}_body", tex=f"p_{p_}_body", nrm=f"p_{p_}_body", smooth=.18); mat(f"p_{p_}_head", tex=f"p_{p_}_head", nrm=f"p_{p_}_head", smooth=.34); mat(f"p_{p_}_opacity", tex=f"p_{p_}_opacity", smooth=.3, cut=.35)
 mat("Leaf", "4c8f3b", smooth=.4); mat("Brick", tex="ph_brick", nrm="ph_brick", smooth=.15); mat("Terracotta", "b8643f", smooth=.2); mat("Night", "18263a", smooth=.3); mat("Window", "ffcf7a", smooth=.4, emit=1.6)

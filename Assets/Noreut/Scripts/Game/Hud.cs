@@ -45,6 +45,8 @@ namespace Noreut
         readonly List<Ticket> cards = new List<Ticket>();
         readonly List<Floating> floats = new List<Floating>();
         readonly (RectTransform t, Image down, Image up, Image back)[] gauges = new (RectTransform, Image, Image, Image)[8];
+        readonly Text[] notes = new Text[8];
+        RectTransform listBox; Text listTitle; readonly List<(Image dot, Text text)> listRows = new List<(Image, Text)>(); readonly HashSet<Ingredient> wanted = new HashSet<Ingredient>();
         float toastT, bannerT = 9, comboT, shownViews;
 
         // ---------- 만들기 도구 ----------
@@ -158,7 +160,9 @@ namespace Noreut
                 var back = Ring(A(Ink, .72f), 60, disc);
                 var up = Ring(Color.white, 26, disc);
                 var down = Ring(Color.white, 56, ring); down.type = Image.Type.Filled; down.fillMethod = Image.FillMethod.Radial360; down.fillOrigin = 2;
-                gauges[i] = (r, down, up, back); r.gameObject.SetActive(false);
+                gauges[i] = (r, down, up, back);
+                var noteBox = Box(r, CC, BC, new Vector2(0, 34), new Vector2(92, 38), Yolk); notes[i] = Label(noteBox.transform, "", 24, Navy, CC, CC, new Vector2(0, 1), new Vector2(92, 38), TextAnchor.MiddleCenter, display);
+                r.gameObject.SetActive(false);
             }
             var left = Box(play, TL, TL, new Vector2(28, -28), new Vector2(306, 122), A(Navy, .88f));
             day = Label(left.transform, "", 24, Yolk, TL, TL, new Vector2(20, -12), new Vector2(200, 30), TextAnchor.UpperLeft);
@@ -179,8 +183,8 @@ namespace Noreut
             hygieneText = Label(hy.transform, "장갑 청결", 22, Cream, TL, TL, new Vector2(18, -9), new Vector2(260, 28), TextAnchor.UpperLeft);
             Box(hy.transform, BL, BL, new Vector2(18, 14), new Vector2(264, 16), A(Cream, .2f));
             hygiene = Box(hy.transform, BL, BL, new Vector2(18, 14), new Vector2(264, 16), Green);
-keysBox = Box(play, BL, BL, new Vector2(28, 28), new Vector2(480, 52), A(Navy, .8f));
-            Label(keysBox.transform, "<color=#ffc845>WASD</color> 이동    <color=#ffc845>클릭</color> 집기    <color=#ffc845>Esc</color> 메뉴", 24, Cream, CC, CC, new Vector2(0, 1), new Vector2(460, 40), TextAnchor.MiddleCenter);
+keysBox = Box(play, BL, BL, new Vector2(28, 28), new Vector2(660, 52), A(Navy, .8f));
+            Label(keysBox.transform, "<color=#ffc845>클릭</color> 집기, 놓기    <color=#ffc845>우클릭</color> 되돌리기    <color=#ffc845>WASD</color> 이동    <color=#ffc845>Esc</color> 메뉴", 24, Cream, CC, CC, new Vector2(0, 1), new Vector2(650, 40), TextAnchor.MiddleCenter);
             foreach (var (w, h, c) in new[] { (30f, 8f, A(Navy, .55f)), (8f, 30f, A(Navy, .55f)), (26f, 4f, Color.white), (4f, 26f, Color.white) })
             {
                 var bar = Rect(play, CC, CC, Vector2.zero, new Vector2(w, h), "Crosshair").gameObject.AddComponent<Image>(); bar.color = c; bar.raycastTarget = false;
@@ -188,6 +192,14 @@ keysBox = Box(play, BL, BL, new Vector2(28, 28), new Vector2(480, 52), A(Navy, .
             }
 
             BuildGuide();
+            listBox = Box(play, TL, TL, new Vector2(28, -172), new Vector2(330, 400), A(Navy, .82f)).rectTransform;
+            listTitle = Label(listBox, "", 28, Yolk, TL, TL, new Vector2(18, -14), new Vector2(300, 36), TextAnchor.UpperLeft, display);
+            for (int i = 0; i < 12; i++)
+            {
+                var dot = Rect(listBox, TL, CC, new Vector2(30, -74 - i * 36), new Vector2(18, 18), "Dot").gameObject.AddComponent<Image>(); dot.sprite = disc; dot.raycastTarget = false;
+                listRows.Add((dot, Label(listBox, "", 24, Cream, TL, TL, new Vector2(52, -58 - i * 36), new Vector2(270, 32), TextAnchor.MiddleLeft)));
+            }
+            listBox.gameObject.SetActive(false);
             hint = Label(play, "", 30, Cream, BC, BC, new Vector2(0, 44), new Vector2(1100, 44), TextAnchor.MiddleCenter); Outline(hint);
             toast = Label(play, "", 34, Cream, BC, BC, new Vector2(0, 104), new Vector2(1100, 50), TextAnchor.MiddleCenter); Outline(toast);
             cursorTip = Box(play, CC, TC, new Vector2(0, -30), new Vector2(200, 44), A(Ink, .85f)).rectTransform; cursorTip.gameObject.SetActive(false);
@@ -247,6 +259,28 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
             var b = Box(tags, BL, BC, Vector2.zero, new Vector2(name.Length * 21 + 22, 34), A(Navy, .8f));
             Label(b.transform, name, 20, Cream, CC, CC, new Vector2(0, 1), new Vector2(120, 30), TextAnchor.MiddleCenter);
             labels.Add((target, b.rectTransform));
+        }
+
+        /// <summary>만드는 순서. 끝난 줄은 초록, 굽는 중은 노랑, 다음 할 줄은 밝게.</summary>
+        public void Checklist(List<Row> rows, string name)
+        {
+            bool on = rows != null && rows.Count > 0;
+            if (listBox.gameObject.activeSelf != on) listBox.gameObject.SetActive(on);
+            wanted.Clear();
+            if (!on) return;
+            listTitle.text = name; listBox.sizeDelta = new Vector2(330, 70 + rows.Count * 36);
+            bool next = true;
+            for (int i = 0; i < listRows.Count; i++)
+            {
+                var (dot, text) = listRows[i]; bool use = i < rows.Count;
+                if (dot.gameObject.activeSelf != use) { dot.gameObject.SetActive(use); text.gameObject.SetActive(use); }
+                if (!use) continue;
+                var r = rows[i]; bool now = next && r.State == RowState.Todo; if (now) next = false;
+                if (r.State == RowState.Todo && r.Item.HasValue) wanted.Add(r.Item.Value);
+                if (text.text != r.Text) text.text = r.Text;
+                text.color = r.State == RowState.Done ? A(Cream, .45f) : now ? Yolk : Cream;
+                dot.color = r.State == RowState.Done ? Green : r.State == RowState.Working ? H("ff9d1e") : A(Cream, now ? .9f : .3f);
+            }
         }
 
         /// <summary>다음에 클릭할 곳. at이 없으면 문장만 보여 준다.</summary>
@@ -331,7 +365,7 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
         }
 
         /// <summary>바깥 고리 = 지금 굽는 면, 가운데 점 = 윗면.</summary>
-        public void Gauge(int i, Vector3 world, GrillItem item)
+        public void Gauge(int i, Vector3 world, GrillItem item, string note)
         {
             var g = gauges[i];
             if (item == null) { if (g.t.gameObject.activeSelf) g.t.gameObject.SetActive(false); return; }
@@ -339,6 +373,8 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
             if (g.t.gameObject.activeSelf != p.z > 0) g.t.gameObject.SetActive(p.z > 0);
             if (p.z <= 0) return;
             g.t.anchoredPosition = Local(p);
+            var tag = notes[i].transform.parent.gameObject; if (tag.activeSelf != (note != null)) tag.SetActive(note != null);
+            if (note != null && notes[i].text != note) notes[i].text = note;
             g.down.fillAmount = Mathf.Clamp01(item.DownCook); g.down.color = CookColor(item.DownCook); g.up.color = CookColor(item.UpCook);
             float pulse = Food.Grade(item.DownCook) >= Doneness.Over ? 1 + .12f * Mathf.Sin(Time.time * 18) : 1; g.t.localScale = Vector3.one * pulse;
         }
@@ -387,7 +423,11 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
                 var sp = Camera.main.WorldToScreenPoint(TopOf(target));
                 bool on = Options.Now.labels && play.gameObject.activeSelf && target.gameObject.activeInHierarchy && sp.z > 0;
                 if (tag.gameObject.activeSelf != on) tag.gameObject.SetActive(on);
-                if (on) tag.anchoredPosition = Local(sp) + new Vector2(0, 4);
+                if (!on) continue;
+                tag.anchoredPosition = Local(sp) + new Vector2(0, 4);
+                bool want = target.Kind == TargetKind.Source && wanted.Contains(target.Ingredient); // 지금 주문에 필요한 재료는 노란 이름표
+                var bg = tag.GetComponent<Image>(); var ink = tag.GetComponentInChildren<Text>(); var c1 = want ? Yolk : A(Navy, .8f);
+                if (bg.color != c1) { bg.color = c1; ink.color = want ? Navy : Cream; }
             }
             fpsSmooth = Mathf.Lerp(fpsSmooth, dt, .05f); fpsText.text = Options.Now.fpsCounter ? $"{1 / Mathf.Max(.0001f, fpsSmooth):0} FPS" : "";
             float total = cards.Where(c => !c.Dead).Sum(c => 254f), x = -total / 2 + 127;
@@ -469,7 +509,8 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
         }
 
         static readonly string[] Levels = { "쉬움", "보통", "어려움" };
-        static readonly string[] LevelInfo = { "타지 않고, 손님도 안 떠나요. 누구나 클리어!", "천천히 타고, 너무 늦으면 손님이 가요", "직접 뒤집고, 매장과 배달 주문이 몰려요" };
+        static readonly string[] QualityInfo = { "그림자와 빛 반사를 끄고 해상도를 낮춰요. 내장 그래픽용", "그림자를 하나만 남겨요. 저사양 노트북용", "그림자와 빛 반사를 켜요", "그림자를 부드럽게, 구석 음영까지 켜요", "가장 선명해요. 좋은 그래픽 카드용" };
+        static readonly string[] LevelInfo = { "타지 않고, 틀린 재료는 막아 줘요. 손님도 안 떠나요", "천천히 타고, 너무 늦으면 손님이 가요", "빨리 타고, 매장과 배달 주문이 몰려요" };
 
         // ---------- 설정 ----------
         static readonly string[] Tabs = { "화면", "그래픽", "소리", "게임", "접근성" };
@@ -508,8 +549,9 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
                     Toggle(p, ref y, "프레임 표시", null, o.fpsCounter, v => o.fpsCounter = v);
                     break;
                 case 1:
-                    Pick(p, ref y, "전체 품질", "그림자, 계단 현상 제거, 텍스처를 한 번에 바꿔요", Options.Qualities, o.quality, i => o.quality = i);
+                    Pick(p, ref y, "전체 품질", QualityInfo[o.quality], Options.Qualities, o.quality, i => o.quality = i);
                     Slide(p, ref y, "렌더링 해상도", "낮추면 느린 컴퓨터에서도 부드러워져요", .5f, 1.25f, o.renderScale, v => o.renderScale = Mathf.Round(v * 20) / 20, v => $"{Mathf.RoundToInt(v * 20) * 5}%");
+                    Toggle(p, ref y, "느리면 자동으로 낮추기", "장사 중에 버벅이면 품질을 한 단계씩 내려요", o.autoQuality, v => o.autoQuality = v);
                     Slide(p, ref y, "시야각", null, 50, 90, o.fov, v => o.fov = Mathf.Round(v), v => $"{v:0}도");
                     break;
                 case 2:
@@ -524,6 +566,7 @@ cursorText = Label(cursorTip, "", 27, Cream, CL, CL, new Vector2(20, 1), new Vec
                     Slide(p, ref y, "마우스 감도", null, .1f, 3, o.look, v => o.look = v, Percent);
                     Toggle(p, ref y, "마우스 위아래 뒤집기", null, o.invertY, v => o.invertY = v);
                     Toggle(p, ref y, "도우미 고용", "다음에 할 일이 노란 윤곽선으로 반짝이고 화살표가 떠요", o.guide, v => o.guide = v);
+                    Toggle(p, ref y, "조준 보정", "십자선이 조금 빗나가도 가까운 물건을 잡아요", o.aimHelp, v => o.aimHelp = v);
                     Toggle(p, ref y, "재료 이름표", "이름을 재료 위에 띄워요", o.labels, v => o.labels = v);
                     Btn(p, "기록 지우고 처음부터", TL, TL, new Vector2(36, y - 24), new Vector2(400, 66), Red, Cream, () => ConfirmReset(options), 28).interactable = game.Phase == Phase.Title;
                     break;

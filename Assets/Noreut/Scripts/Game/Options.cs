@@ -17,7 +17,8 @@ namespace Noreut
         {
             public int width, height;        // 0이면 모니터 기본 해상도
             public int window;               // 0 테두리 없는 전체화면, 1 전체화면, 2 창
-            public int quality = 2, fps = 1; // Qualities, Fps의 순번
+            public int version;
+            public int quality = 3, fps = 1; // Qualities, Fps의 순번
             public bool vsync = true;
             public float renderScale = 1, brightness = 0, fov = 60, uiScale = 1;
             public float master = .8f, music = .6f, effects = .9f, ambience = .7f;
@@ -25,21 +26,22 @@ namespace Noreut
             public float look = 1;           // 마우스 감도
             public bool invertY;
             public int difficulty;           // 0 쉬움, 1 보통, 2 어려움
-            public bool shake = true, guide = true, labels = true, colorSafe, fpsCounter;
+            public bool shake = true, guide = true, labels = true, aimHelp = true, autoQuality = true, colorSafe, fpsCounter;
         }
 
-        public static readonly string[] Windows = { "테두리 없는 창", "전체 화면", "창 모드" }, Qualities = { "낮음", "보통", "높음", "최고" };
+        public static readonly string[] Windows = { "테두리 없는 창", "전체 화면", "창 모드" }, Qualities = { "매우 낮음", "낮음", "보통", "높음", "최고" };
         public static readonly int[] Fps = { 30, 60, 120, 144, 240, -1 };
         public static Data Now { get; private set; } = new Data();
 
         static Volume volume;
         static float baseExposure;
-        static (int msaa, float shadow, float scale)? original;
+        static (int msaa, float shadow, float scale, bool hdr, int shadowMap, int lights)? original;
 
         public static void Load()
         {
             try { Now = JsonUtility.FromJson<Data>(PlayerPrefs.GetString(Key, "{}")) ?? new Data(); }
             catch (ArgumentException) { Now = new Data(); } // 저장이 깨졌으면 기본값으로 시작
+            Suggest();
             Now.quality = Mathf.Clamp(Now.quality, 0, Qualities.Length - 1);
             Now.difficulty = Mathf.Clamp(Now.difficulty, 0, 2);
             Now.fps = Mathf.Clamp(Now.fps, 0, Fps.Length - 1);
@@ -53,9 +55,34 @@ namespace Noreut
             Apply();
         }
 
+        const int Version = 2;
+        /// <summary>처음 켰을 때 컴퓨터에 맞는 품질을 고른다.</summary>
+        static void Suggest()
+        {
+            if (Now.version >= Version) return;
+            Now.version = Version;
+            string gpu = SystemInfo.graphicsDeviceName.ToLowerInvariant();
+            bool apple = gpu.Contains("apple");
+            bool shared = !apple && (gpu.Contains("intel") && !gpu.Contains("arc") || gpu.Contains("uhd") || gpu.Contains("vega") || gpu.Contains("radeon(tm) graphics") || gpu.Contains("microsoft basic"));
+            Now.quality = shared || SystemInfo.graphicsMemorySize < 1500 || SystemInfo.systemMemorySize < 5000 ? 0 : SystemInfo.graphicsMemorySize < 3500 && !apple ? 1 : apple ? 2 : 3;
+        }
+
+        static float slow, settle;
+        /// <summary>장사 중 매 프레임 부른다. 초당 28장 밑으로 4초 넘게 떨어지면 품질을 한 단계 내린다.</summary>
+        public static bool Watch(float dt)
+        {
+            if (!Now.autoQuality || Now.quality == 0) return false;
+            if (settle > 0 || dt > .5f) { settle -= dt; return false; } // 시작 직후나 순간 멈춤은 세지 않는다
+            slow = dt > 1 / 28f ? slow + dt : Mathf.Max(0, slow - dt * 2);
+            if (slow < 4) return false;
+            slow = 0; settle = 5; Now.quality--; Apply(); Save();
+            return true;
+        }
+        public static void Settle() { slow = 0; settle = 3; }
+
         public static void Save() { PlayerPrefs.SetString(Key, JsonUtility.ToJson(Now)); PlayerPrefs.Save(); }
 
-        public static void Reset() { Now = new Data(); ApplyWindow(); Apply(); Save(); }
+        public static void Reset() { Now = new Data(); Suggest(); ApplyWindow(); Apply(); Save(); }
 
         /// <summary>고를 수 있는 해상도. 주사율만 다른 항목은 합친다.</summary>
         public static List<Vector2Int> Resolutions()
@@ -84,20 +111,29 @@ namespace Noreut
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (urp)
             {
-                if (!original.HasValue) original = (urp.msaaSampleCount, urp.shadowDistance, urp.renderScale);
-                urp.renderScale = o.renderScale;
-                urp.msaaSampleCount = o.quality == 0 ? 1 : o.quality == 1 ? 2 : o.quality == 2 ? 4 : 8;
-                urp.shadowDistance = o.quality == 0 ? 5 : o.quality == 1 ? 9 : 14;
+                if (!original.HasValue) original = (urp.msaaSampleCount, urp.shadowDistance, urp.renderScale, urp.supportsHDR, urp.additionalLightsShadowmapResolution, urp.maxAdditionalLightsCount);
+                urp.renderScale = o.renderScale * (o.quality == 0 ? .75f : 1);
+                urp.msaaSampleCount = o.quality < 2 ? 1 : o.quality == 2 ? 2 : 4;
+                urp.shadowDistance = o.quality < 2 ? 5 : o.quality == 2 ? 7 : 12;
+                urp.supportsHDR = o.quality > 0;
+                urp.additionalLightsShadowmapResolution = o.quality < 2 ? 1024 : o.quality < 4 ? 2048 : 4096;
+                urp.maxAdditionalLightsCount = o.quality == 0 ? 2 : o.quality == 1 ? 4 : 8;
             }
-            QualitySettings.globalTextureMipmapLimit = o.quality == 0 ? 1 : 0;
-            QualitySettings.lodBias = o.quality < 2 ? 1 : 2;
+            QualitySettings.globalTextureMipmapLimit = o.quality < 2 ? 1 : 0;
+            QualitySettings.lodBias = o.quality < 3 ? 1 : 2;
+            QualitySettings.skinWeights = o.quality < 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
+            QualitySettings.anisotropicFiltering = o.quality < 2 ? AnisotropicFiltering.Disable : AnisotropicFiltering.ForceEnable;
+            Lib.UseLite(o.quality == 0);
+            KitchenBuilder.Tune(o.quality, o.brightness);
             var cam = Camera.main;
             if (cam)
             {
                 cam.fieldOfView = o.fov;
+                cam.allowHDR = o.quality > 0;
                 var data = cam.GetUniversalAdditionalCameraData();
-                data.antialiasing = o.quality == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-                data.renderShadows = true;
+                data.SetRenderer(o.quality < 3 ? 1 : 0); // 1번 렌더러에는 구석 음영(SSAO)이 없다
+                data.renderPostProcessing = o.quality > 0;
+                data.antialiasing = o.quality == 0 ? AntialiasingMode.None : o.quality < 3 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             }
             if (!volume)
             {
@@ -107,7 +143,7 @@ namespace Noreut
             if (volume)
             {
                 if (volume.profile.TryGet<ColorAdjustments>(out var c)) c.postExposure.value = baseExposure + o.brightness;
-                if (volume.profile.TryGet<Bloom>(out var b)) b.active = o.quality > 0;
+                if (volume.profile.TryGet<Bloom>(out var b)) b.active = o.quality > 1;
             }
             Sfx.ApplyVolumes();
         }
@@ -117,7 +153,7 @@ namespace Noreut
         {
             Application.quitting -= Restore;
             if (original.HasValue && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
-                (urp.msaaSampleCount, urp.shadowDistance, urp.renderScale) = original.Value;
+                (urp.msaaSampleCount, urp.shadowDistance, urp.renderScale, urp.supportsHDR, urp.additionalLightsShadowmapResolution, urp.maxAdditionalLightsCount) = original.Value;
             original = null; volume = null;
         }
     }

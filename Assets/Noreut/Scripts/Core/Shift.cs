@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Noreut.Core
 {
-    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 직접 뒤집고 주문이 몰린다.</summary>
+    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고, 틀린 재료를 막아 주고, 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 빨리 타고 주문이 몰린다.</summary>
     public enum Difficulty { Easy, Normal, Hard }
 
     public enum Upgrade { Heat, Gloves, Patience, Camera }
@@ -56,7 +56,7 @@ namespace Noreut.Core
     {
         /// <summary>한 판은 3분을 넘기지 않는다.</summary>
         public const float MaxSeconds = 175f;
-        public int MaxOrders => Hard ? 5 : 2;
+        public int MaxOrders => Hard ? 3 : 2;
         public readonly Career Career;
         public readonly int Day;
         public readonly float Duration;
@@ -101,7 +101,7 @@ namespace Noreut.Core
             Day = career.day;
             Level = level;
             Duration = MaxSeconds;
-            Goal = Hard ? Math.Min(9, 3 + Day) : Day == 1 ? 2 : Easy ? 3 : Math.Min(5, 2 + Day / 2);
+            Goal = Hard ? Math.Min(5, 3 + Day / 4) : Easy || Day <= 4 ? 2 : 3;
             rng = new Random(seed);
             menu = Recipe.Unlocked(Day);
             number = rng.Next(100, 400);
@@ -143,7 +143,7 @@ namespace Noreut.Core
         float Gap()
         {
             if (!Hard) return 24f;
-            float g = Math.Max(10f, 21f - 1.2f * Day);
+            float g = Math.Max(19f, 27f - Day);
             return Rush ? g * 0.6f : g;
         }
 
@@ -166,8 +166,8 @@ namespace Noreut.Core
                 }
                 o.Lines.Add(line);
             }
-            float p = (Math.Max(46f, 76f - 2.5f * Day) + 26f * (count - 1)) * Career.PatienceMul;
-            if (!Hard) p = 100f * Career.PatienceMul;
+            float p = (Math.Max(85f, 112f - 3f * Day) + 40f * (count - 1)) * Career.PatienceMul;
+            if (!Hard) p = 140f * Career.PatienceMul;
             if (o.Delivery) p *= 1.25f;
             o.MaxPatience = o.Patience = p;
             Orders.Add(o);

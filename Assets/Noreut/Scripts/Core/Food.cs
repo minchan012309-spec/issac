@@ -103,14 +103,11 @@ namespace Noreut.Core
             Cook[DownSide] = Math.Min(2.2f, Cook[DownSide] + rate * dt);
         }
 
-        /// <summary>쉬움과 보통: 다 익으면 저절로 뒤집힌다. burns면 다 익은 뒤 아주 천천히 탄다. 이번에 뒤집혔으면 true.</summary>
-        public bool TickAuto(float dt, float heat, bool burns)
+        /// <summary>쉬움과 보통. 다 익으면 멈춰서 뒤집어 주기를 기다린다. burns면 그 뒤로 아주 천천히 탄다.</summary>
+        public void TickGentle(float dt, float heat, bool burns)
         {
             if (DownCook < 1f) Tick(dt, heat);
-            else if (burns && UpCook >= 1f) Tick(dt, heat * .12f);
-            if (DownCook < 1f || UpCook >= 1f) return false;
-            Flip();
-            return true;
+            else if (burns) Tick(dt, heat * .12f);
         }
 
         public void Flip() => DownSide = 1 - DownSide;

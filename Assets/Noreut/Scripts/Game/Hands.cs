@@ -47,6 +47,8 @@ namespace Noreut
 
         Vector3 Rest(Arm a)
         {
+            // 무언가 들고 있으면 오른손을 화면 오른쪽 아래에 늘 보이게 든다.
+            if (held && a.Side > 0) return cam.position + cam.rotation * new Vector3(.21f, -.17f + Mathf.Sin(bob) * .003f, .36f);
             var yaw = Quaternion.Euler(0, cam.eulerAngles.y * 1f, 0);
             // 아래를 볼수록 손을 몸 쪽으로 당겨 음식을 가리지 않게 한다.
             float down = Mathf.InverseLerp(28, 55, Mathf.DeltaAngle(0, cam.eulerAngles.x));
@@ -75,6 +77,9 @@ namespace Noreut
             if (go) go.transform.SetParent(transform, true);
         }
 
+        /// <summary>들고 있는 채로 각도만 바꾼다. 소스를 뿌릴 때 통을 기울인다.</summary>
+        public void Tilt(Vector3 offset, Quaternion rot) { heldOffset = offset; heldRot = rot; }
+
         /// <summary>든 물건을 파괴하지 않고 넘겨준다.</summary>
         public GameObject Release() { var g = held; held = null; return g; }
 
@@ -90,8 +95,8 @@ namespace Noreut
             if (busy == null && queue.Count > 0)
             {
                 job = queue[0]; queue.RemoveAt(0);
-                // 물건을 든 오른손을 쓰되, 왼쪽 멀리 있는 재료는 빈 왼손으로 집는다.
-                busy = job.At.x < -.45f ? arms[0] : arms[1];
+                // 물건은 오른손으로 놓고, 왼쪽 멀리 있는 재료는 빈 왼손으로 집는다.
+                busy = job.At.x < -.45f && !held ? arms[0] : arms[1];
                 from = busy.Pos; t = 0; acted = false;
             }
             foreach (var a in arms)
