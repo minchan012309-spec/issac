@@ -270,7 +270,7 @@ namespace Noreut
         }
 
         /// <summary>"식빵 집기"를 "식빵 집으려면 클릭하세요."로 바꾼다.</summary>
-        static readonly (string from, string to)[] Verbs = { ("버리기 취소", "버리기를 취소하려면"), ("뒤집기", "뒤집으려면"), ("집기", "집으려면"), ("내려놓기", "내려놓으려면"), ("놓기", "놓으려면"), ("올리기", "올리려면"), ("뿌리기", "뿌리려면"), ("버리기", "버리려면"), ("건네기", "건네려면"), ("포장하기", "포장하려면"), ("덮기", "덮으려면"), ("깔기", "깔려면"), ("섞기", "섞으려면"), ("따르기", "따르려면"), ("넣기", "넣으려면"), ("들기", "들려면"), ("끼기", "끼려면"), ("감싸기", "감싸려면"), ("찍기", "찍으려면"), ("켜기", "켜려면"), ("끄기", "끄려면"), ("바꾸기", "바꾸려면") };
+        static readonly (string from, string to)[] Verbs = { ("버리기 취소", "버리기를 취소하려면"), ("뒤집기", "뒤집으려면"), ("집기", "집으려면"), ("내려놓기", "내려놓으려면"), ("놓기", "놓으려면"), ("올리기", "올리려면"), ("뿌리기", "뿌리려면"), ("버리기", "버리려면"), ("건네기", "건네려면"), ("포장하기", "포장하려면"), ("덮기", "덮으려면"), ("깔기", "깔려면"), ("섞기", "섞으려면"), ("따르기", "따르려면"), ("넣기", "넣으려면"), ("들기", "들려면"), ("끼기", "끼려면"), ("감싸기", "감싸려면"), ("찍기", "찍으려면"), ("켜기", "켜려면"), ("끄기", "끄려면"), ("바꾸기", "바꾸려면"), ("두기", "두려면"), ("바르기", "바르려면") };
         public static string Ask(string s)
         {
             foreach (var (from, to) in Verbs) if (s.EndsWith(from)) return s.Substring(0, s.Length - from.Length) + to + " 클릭하세요.";
@@ -307,7 +307,7 @@ namespace Noreut
         {
             foreach (var s in sources) Tag(s.Value, Food.Name(s.Key));
             foreach (var t in taps) Tag(t, Drinks.Name(Drinks.MakeTaps()[t.Index].Kind));
-            foreach (var (kind, name) in new[] { (TargetKind.Paper, "포장지"), (TargetKind.Gloves, "장갑"), (TargetKind.Trash, "버리기"), (TargetKind.Cup, "컵"), (TargetKind.Can, "콜라") })
+            foreach (var (kind, name) in new[] { (TargetKind.Paper, "포장지"), (TargetKind.Butter, "버터"), (TargetKind.Gloves, "장갑"), (TargetKind.Trash, "버리기"), (TargetKind.Cup, "컵"), (TargetKind.Can, "콜라") })
                 if (stations.TryGetValue(kind, out var t)) Tag(t, name);
         }
 
@@ -775,13 +775,13 @@ namespace Noreut
             leave = back; pause.gameObject.SetActive(false); Clear(book); Only(book);
             var stage = Stage(book);
             Label(stage, "게임 방법", 60, Yolk, TL, TL, new Vector2(110, -70), new Vector2(500, 70), TextAnchor.UpperLeft, display);
-            string[] steps = { "출근하면 카드 찍고, 철판 불을 켜고, 팻말을 영업중으로 바꿔요", "구울 재료는 여러 번 눌러 4개까지 집고, 철판에 한꺼번에 놓아요", "초록 고리가 다 차면 클릭해서 뒤집어요", "다 익은 식빵을 도마에 깔고 재료와 소스를 올려요", "남은 식빵을 덮고 포장지를 집어서 토스트를 감싸요", "음료는 컵을 꼭지에 받치고, 다 차면 집어요", "토스트와 음료를 손님에게 건네요", "영업이 끝나면 불 끄고, 팻말 바꾸고, 카드 찍고 퇴근!" };
+            string[] steps = { "출근하면 카드 찍고, 철판 불을 켜고, 팻말을 영업중으로 바꿔요", "구울 재료는 여러 번 눌러 4개까지 집고, 철판에 한꺼번에 놓아요", "버터 솔을 집어 식빵에 바르고, 초록 고리가 다 차면 뒤집어요", "다 익은 것은 도마에 쌓아요. 바로 안 쓸 것은 옆 트레이에 둬요", "남은 식빵을 덮고 포장지를 집어서 토스트를 감싸요", "음료는 컵을 꼭지에 받치고, 다 차면 집어요", "토스트와 음료를 손님에게 건네요", "영업이 끝나면 불 끄고, 팻말 바꾸고, 카드 찍고 퇴근!" };
             for (int i = 0; i < steps.Length; i++)
             {
                 var k = Box(stage, TL, TL, new Vector2(110, -170 - i * 72), new Vector2(50, 50), Yolk); Label(k.transform, (i + 1).ToString(), 28, Navy, CC, CC, Vector2.zero, new Vector2(50, 50), TextAnchor.MiddleCenter, black);
                 Label(stage, steps[i], 28, Cream, TL, TL, new Vector2(184, -178 - i * 72), new Vector2(760, 38), TextAnchor.UpperLeft);
             }
-            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n재료는 마음대로 골라요. 대신 버리거나 남기면 재료값이 빠져요. 하루는 3분 안에 끝나요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
+            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n재료는 마음대로 골라요. 대신 버리거나 남기면 재료값이 빠져요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
             Label(stage, "레시피", 60, Yolk, TL, TL, new Vector2(1010, -70), new Vector2(500, 70), TextAnchor.UpperLeft, display);
             for (int i = 0; i < Recipe.Menu.Length + Drinks.All.Length; i++)
             {

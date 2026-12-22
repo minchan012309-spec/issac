@@ -21,15 +21,16 @@ namespace Noreut.Core
             new Recipe("기본 토스트", 3200, 1, Ingredient.Egg, Ingredient.Cabbage, Ingredient.SweetSauce),
             new Recipe("햄치즈 토스트", 3900, 1, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.SweetSauce),
             new Recipe("옛날 시장통", 3500, 2, Ingredient.Egg, Ingredient.Cabbage, Ingredient.Ketchup, Ingredient.Sugar),
-            new Recipe("해시 에그", 4200, 2, Ingredient.Egg, Ingredient.Hashbrown, Ingredient.Ketchup),
-            new Recipe("베이컨 브런치", 4600, 3, Ingredient.Egg, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Mayo),
-            new Recipe("토마토 모닝", 4300, 4, Ingredient.Egg, Ingredient.Tomato, Ingredient.Cheese, Ingredient.Mayo),
-            new Recipe("콘치즈 폭탄", 4400, 4, Ingredient.Egg, Ingredient.Corn, Ingredient.Cheese, Ingredient.Mayo, Ingredient.Sugar),
-            new Recipe("불고기 한판", 5200, 5, Ingredient.Bulgogi, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Mayo),
+            new Recipe("해시 에그", 4200, 2, Ingredient.Egg, Ingredient.Hashbrown, Ingredient.French),
+            new Recipe("베이컨 브런치", 4600, 3, Ingredient.Egg, Ingredient.Bacon, Ingredient.Cheese, Ingredient.French),
+            new Recipe("햄 듬뿍 스페셜", 4500, 3, Ingredient.Egg, Ingredient.Ham, Ingredient.Cheese, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.SweetSauce),
+            new Recipe("토마토 모닝", 4300, 4, Ingredient.Egg, Ingredient.Tomato, Ingredient.Cheese, Ingredient.French),
+            new Recipe("콘치즈 폭탄", 4400, 4, Ingredient.Egg, Ingredient.Corn, Ingredient.Cheese, Ingredient.SweetSauce),
+            new Recipe("불고기 한판", 5200, 5, Ingredient.Egg, Ingredient.Bulgogi, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.SweetSauce),
             new Recipe("치킨 마요", 4900, 6, Ingredient.Chicken, Ingredient.Cabbage, Ingredient.Mayo),
             new Recipe("매콤 불베", 5900, 7, Ingredient.Bulgogi, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Pickle, Ingredient.SpicySauce),
-            new Recipe("매콤 치킨", 5500, 8, Ingredient.Chicken, Ingredient.Cheese, Ingredient.Pickle, Ingredient.SpicySauce),
-            new Recipe("다 때려넣어", 7900, 9, Ingredient.Egg, Ingredient.Ham, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Ketchup, Ingredient.Mayo),
+            new Recipe("핫 치킨", 5500, 8, Ingredient.Chicken, Ingredient.Cabbage, Ingredient.Cheese, Ingredient.Mustard, Ingredient.SpicySauce),
+            new Recipe("다 때려넣어", 7900, 9, Ingredient.Egg, Ingredient.Ham, Ingredient.Bacon, Ingredient.Cheese, Ingredient.Cabbage, Ingredient.Pickle, Ingredient.Ketchup, Ingredient.French),
         };
 
         public static Recipe Find(string name) => Menu.First(r => r.Name == name);
@@ -104,6 +105,7 @@ namespace Noreut.Core
             float quality = cooked.Count == 0 ? 0f : cooked.Average(l => l.Quality);
             if (cooked.Any(l => l.Grilled.IsBurnt)) v.Notes.Add("탔음");
             else if (cooked.Any(l => l.Quality < 0.45f)) v.Notes.Add("덜 익음");
+            else if (cooked.Any(l => l.Kind == Ingredient.Bread && !l.Grilled.Buttered)) v.Notes.Add("버터 빠짐");
             else if (quality >= 0.95f) v.Notes.Add("굽기 완벽");
 
             float score = 45f + 55f * quality - 25f * v.Missing - 16f * v.Extra;

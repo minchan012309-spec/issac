@@ -12,7 +12,7 @@ namespace Noreut.Core
         public static readonly Drink[] All = { Drink.Cola, Drink.Coffee, Drink.Orange, Drink.Grain };
         public static string Name(Drink d) => d == Drink.Cola ? "콜라" : d == Drink.Coffee ? "아이스커피" : d == Drink.Orange ? "오렌지주스" : "미숫가루";
         public static int Price(Drink d) => d == Drink.Cola ? 1500 : d == Drink.Coffee ? 2000 : 2500;
-        public static int UnlockDay(Drink d) => d == Drink.Cola ? 2 : d == Drink.Coffee ? 3 : d == Drink.Orange ? 5 : 7;
+        public static int UnlockDay(Drink d) => d == Drink.Cola ? 1 : d == Drink.Coffee ? 3 : d == Drink.Orange ? 5 : 7;
         /// <summary>캔은 꺼내서 바로 건네고, 나머지는 컵을 받쳐 따른다.</summary>
         public static bool IsCan(Drink d) => d == Drink.Cola;
         public static List<Drink> Unlocked(int day) => All.Where(d => UnlockDay(d) <= day).ToList();

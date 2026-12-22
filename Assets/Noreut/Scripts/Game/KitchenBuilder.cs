@@ -15,6 +15,9 @@ namespace Noreut
         public static readonly Vector3[] Slots = MakeSlots();
         public static readonly Vector3[] BoardSpots = { new Vector3(.715f, BoardTop, -.107f), new Vector3(.9f, BoardTop, -.107f), new Vector3(1.085f, BoardTop, -.107f), new Vector3(.715f, BoardTop, .066f), new Vector3(.9f, BoardTop, .066f), new Vector3(1.085f, BoardTop, .066f) };
 
+        /// <summary>구운 재료를 잠시 두는 대기 트레이의 칸.</summary>
+        public static readonly Vector3[] RestSpots = { new Vector3(1.335f, .914f, -.135f), new Vector3(1.505f, .914f, -.135f), new Vector3(1.335f, .914f, .03f), new Vector3(1.505f, .914f, .03f), new Vector3(1.335f, .914f, .195f), new Vector3(1.505f, .914f, .195f) };
+
         /// <summary>음료 꼭지 아래 컵 자리. 순서는 Drinks.MakeTaps와 같다.</summary>
         public static readonly Vector3[] TapSpots = { new Vector3(1.435f, .946f, -.56f), new Vector3(1.425f, .956f, -.8f), new Vector3(1.425f, .956f, -1f) };
         /// <summary>벽 투입구 앞.</summary>
@@ -41,6 +44,7 @@ namespace Noreut
             }
             for (int i = 0; i < Slots.Length; i++) Zone(root, "Slot" + i, Slots[i] + Vector3.up * .012f, new Vector3(.2f, .05f, .21f), TargetKind.Slot, i, "철판");
             for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.18f, .08f, .168f), TargetKind.Board, i, "조립대");
+            for (int i = 0; i < RestSpots.Length; i++) Zone(root, "Rest" + i, RestSpots[i] + Vector3.up * .02f, new Vector3(.165f, .06f, .16f), TargetKind.Rest, i, "대기 트레이");
             for (int i = 0; i < TapSpots.Length; i++) Zone(root, "Tap" + i, TapSpots[i] + new Vector3(.04f, .14f, 0), new Vector3(.26f, .38f, .19f), TargetKind.Tap, i, "음료 꼭지");
             Lights(root);
             return root;

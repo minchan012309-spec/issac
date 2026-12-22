@@ -63,11 +63,11 @@ namespace Noreut.Core
     /// <summary>하루 근무. 주문 생성, 인내심, 콤보, 위생, 출퇴근, 정산을 맡는다.</summary>
     public sealed class Shift
     {
-        /// <summary>한 판은 3분을 넘기지 않는다.</summary>
+        /// <summary>한 판은 3분을 넘기지 않는다. 쉬움에서 목표를 못 채웠을 때만 늘어난다.</summary>
         public const float MaxSeconds = 165f;
         public int MaxOrders => Hard ? 4 : 3;
         /// <summary>문 닫기 이만큼 전부터는 새 손님을 받지 않는다.</summary>
-        public const float LastCall = 30f;
+        public const float LastCall = 25f;
         public readonly Career Career;
         public readonly int Day;
         public readonly float Duration;
@@ -141,9 +141,9 @@ namespace Noreut.Core
             Day = career.day;
             Level = level;
             Duration = MaxSeconds;
-            Goal = Hard ? Math.Min(6, 4 + Day / 4) : Easy ? 3 : Math.Min(5, 3 + Day / 5);
+            Goal = 6 + (Hard ? Math.Min(2, Day / 5) : 0);
             rng = new Random(seed);
-            menu = Recipe.Unlocked(Day).Where(r => !Easy || r.Fillings.Length <= 5).ToList();
+            menu = Recipe.Unlocked(Day).Where(r => !Easy || r.Fillings.Length <= 4).ToList();
             Event = Calendar.Event(Day);
             Special = Event == DayEvent.Special ? Calendar.Special(Day) : null;
             drinks = Drinks.Unlocked(Day);
@@ -159,7 +159,9 @@ namespace Noreut.Core
         public void Tick(float dt)
         {
             if (Stage != Stage.Open) return;
-            if (Closing || !Tutorial && TimeLeft < LastCall && Orders.Count == 0) { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); return; }
+            // 쉬움은 시간이 지나도 목표 손님을 다 챙길 때까지 문을 닫지 않는다.
+            bool late = Easy && !Cleared;
+            if (!late && (Closing || !Tutorial && TimeLeft < LastCall && Orders.Count == 0)) { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); return; }
             if (Tutorial)
             {
                 if (Orders.Count == 0) Spawn();
@@ -167,7 +169,7 @@ namespace Noreut.Core
             }
             Elapsed += dt;
             nextOrder -= dt;
-            if (TimeLeft >= LastCall && Orders.Count < MaxOrders && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 3f))
+            if ((TimeLeft >= LastCall || late && Guests + Orders.Count < Goal) && Orders.Count < MaxOrders && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 3f))
             {
                 Spawn();
                 nextOrder = Gap();
@@ -208,10 +210,10 @@ namespace Noreut.Core
             if (!Tutorial && drinks.Count > 0)
             {
                 if (regular?.Cup != null && drinks.Contains(regular.Cup.Value)) { if (Event == DayEvent.DrinkSale || rng.NextDouble() < .7) o.Drinks.Add(new DrinkLine { Kind = regular.Cup.Value }); }
-                else if (Event == DayEvent.DrinkSale || Day == 2 || rng.NextDouble() < .45) o.Drinks.Add(new DrinkLine { Kind = drinks[rng.Next(drinks.Count)] });
+                else if (Event == DayEvent.DrinkSale || rng.NextDouble() < (Easy ? .25 : .4)) o.Drinks.Add(new DrinkLine { Kind = drinks[rng.Next(drinks.Count)] });
             }
             // 음료만 사러 오는 손님도 있다.
-            if (!Tutorial && drinks.Count > 0 && regular == null && !o.Delivery && rng.NextDouble() < (Easy ? .4 : .25))
+            if (!Tutorial && drinks.Count > 0 && regular == null && !o.Delivery && rng.NextDouble() < (Easy ? .45 : .3))
             {
                 count = 0; o.Talk = Regular.Thirsty(o.CustomerSeed);
                 if (o.Drinks.Count == 0) o.Drinks.Add(new DrinkLine { Kind = drinks[rng.Next(drinks.Count)] });

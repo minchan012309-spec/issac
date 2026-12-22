@@ -299,6 +299,11 @@ def trash():
     for sy in (-1, 1): box((w, .03, .03), (0, sy * (h - .03) / 2, -.01), "Steel", .004)
     quad(w - .06, h - .06, (0, 0, .0), "PlasticBlack"); box((w - .07, .1, .008), (0, .045, -.012), "SteelDark", .002, rot=(14, 0, 0)); quad(.2, .05, (0, .046, -.0215), "LabelTrash", rot=(14, 0, 0))
 def tablet(): box((.2, .25, .012), (0, .15, 0), "PlasticBlack", .006, rot=(-14, 0, 0)); quad(.184, .232, (0, .15 - .0015, -.0068), "Tablet", rot=(-14, 0, 0)); box((.12, .012, .11), (0, .006, .03), "Steel", .004); box((.03, .12, .012), (0, .07, .035), "Steel", .003, rot=(18, 0, 0))
+def tray():
+    # 구운 재료를 잠시 두는 스테인리스 트레이
+    box((.366, .006, .526), (0, .004, 0), "SteelDark", .002)
+    for s in (-1, 1): box((.01, .022, .53), (s * .183, .011, 0), "Steel", .003); box((.37, .022, .01), (0, .011, s * .263), "Steel", .003); 
+    box((.006, .012, .52), (0, .009, 0), "Steel", .001); [box((.36, .012, .006), (0, .009, z), "Steel", .001) for z in (-.0875, .0775)]
 def printer(): box((.13, .1, .15), (0, .05, 0), "PlasticBlack", .012); box((.09, .004, .03), (0, .1005, -.03), "SteelDark", .001); quad(.076, .09, (0, .142, -.03), "PaperPlain", rot=(12, 0, 0)); box((.02, .006, .008), (.045, .08, -.076), "PlasticYolk", .002)
 def shelf(): box((3.44, .035, .36), (0, 0, .03), "Wood", .008, uv=1.); box((3.44, .02, .3), (0, -.026, .03), "SteelDark", .004)
 def bag(): box((.17, .22, .1), (0, .11, 0), "Cardboard", .003, taper=.97); quad(.13, .13, (0, .11, -.0508), "Paper"); [tube([(-.035, .215, z), (-.033, .255, z), (0, .268, z), (.033, .255, z), (.035, .215, z)], .0035, "Cardboard") for z in (-.03, .03)]
@@ -356,7 +361,7 @@ GROUPED = set()
 M = dict(hashbrown=hashbrown, chicken=chicken, tomato=tomato, fill_hashbrown=fill_hashbrown, fill_chicken=fill_chicken, fill_tomato=fill_tomato, drinktable=drinktable, cupglass=cupglass, cupfill=cupfill, cuplid=cuplid, cupstack=cupstack, can=can, cooler=cooler, coffeemaker=coffeemaker, dispenser=dispenser, timeclock=timeclock, timerack=timerack, opensign=opensign, firebox=firebox, fireknob=fireknob,
     bread=bread, egg=egg, ham=ham, bacon=bacon, bulgogi=bulgogi, cheese=cheese, cabbage=cabbage, pickle=pickle, corn=corn, sauce=sauce, sugar=sugar, wrapped=wrapped, eggshell=eggshell, melt=melt,
     griddle=griddle, counter=counter, board=board, pan=pan, rail=rail, fill_cabbage=mound("cabbage"), fill_corn=mound("corn"), fill_pickle=mound("pickle"), fill_cheese=fill_cheese, fill_ham=fill_ham, fill_bacon=mound("bacon"), fill_bulgogi=mound("bulgogi"),
-    breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"),
+    breadbin=breadbin, buttertub=buttertub, brush=brush, spatula=spatula, eggcrate=eggcrate, bottle_sweet=bottle("LabelSweet", "SauceSweet"), bottle_ketchup=bottle("LabelKetchup", "SauceKetchup"), bottle_mayo=bottle("LabelMayo", "SauceMayo"), bottle_spicy=bottle("LabelSpicy", "SauceSpicy"), bottle_french=bottle("LabelFrench", "SauceFrench"), bottle_mustard=bottle("LabelMustard", "SauceMustard"), tray=tray,
     shaker=shaker, paperstack=paperstack, glovebox=glovebox, trash=trash, tablet=tablet, printer=printer, shelf=shelf, bag=bag, cup=cup, lamp=lamp, sign=sign, menuboard=menuboard, hood=hood, room=room, backroom=backroom, street=street, plant=plant, napkin=napkin)
 
 if __name__ == "__main__":

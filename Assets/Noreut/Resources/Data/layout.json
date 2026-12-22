@@ -219,55 +219,55 @@
   {
    "name": "Src_Paper",
    "model": "paperstack",
-   "x": 1.4,
+   "x": 1.31,
    "y": 0.9,
-   "z": 0.0,
-   "yaw": -6,
+   "z": 0.44,
+   "yaw": -4,
    "scale": 1
   },
   {
    "name": "Src_SweetSauce",
    "model": "bottle_sweet",
-   "x": 0.62,
+   "x": 0.6,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 29,
+   "yaw": 28,
    "scale": 1
   },
   {
    "name": "Src_Ketchup",
    "model": "bottle_ketchup",
-   "x": 0.72,
+   "x": 0.846,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 32,
+   "yaw": 37,
    "scale": 1
   },
   {
    "name": "Src_Mayo",
    "model": "bottle_mayo",
-   "x": 0.82,
+   "x": 0.764,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 35,
+   "yaw": 34,
    "scale": 1
   },
   {
    "name": "Src_SpicySauce",
    "model": "bottle_spicy",
-   "x": 0.92,
+   "x": 1.01,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 38,
+   "yaw": 43,
    "scale": 1
   },
   {
    "name": "Src_Sugar",
    "model": "shaker",
-   "x": 1.02,
+   "x": 1.092,
    "y": 0.9,
    "z": 0.3,
-   "yaw": 40,
+   "yaw": 46,
    "scale": 1
   },
   {
@@ -282,9 +282,9 @@
   {
    "name": "Printer",
    "model": "printer",
-   "x": 1.2,
+   "x": 1.52,
    "y": 0.9,
-   "z": 0.36,
+   "z": 0.44,
    "yaw": -14,
    "scale": 1
   },
@@ -717,6 +717,33 @@
    "x": 0.555,
    "y": 0.955,
    "z": -0.138,
+   "yaw": 0,
+   "scale": 1
+  },
+  {
+   "name": "Src_French",
+   "model": "bottle_french",
+   "x": 0.682,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 31,
+   "scale": 1
+  },
+  {
+   "name": "Src_Mustard",
+   "model": "bottle_mustard",
+   "x": 0.928,
+   "y": 0.9,
+   "z": 0.3,
+   "yaw": 40,
+   "scale": 1
+  },
+  {
+   "name": "Tray",
+   "model": "tray",
+   "x": 1.42,
+   "y": 0.9,
+   "z": 0.03,
    "yaw": 0,
    "scale": 1
   }

@@ -7,7 +7,7 @@ namespace Noreut.Core
     {
         Bread, Egg, Ham, Bacon, Bulgogi, Hashbrown, Chicken, // 철판에 굽는 재료
         Cabbage, Cheese, Pickle, Corn, Tomato,      // 바로 올리는 재료
-        SweetSauce, Ketchup, Mayo, SpicySauce, Sugar // 뿌리는 재료
+        SweetSauce, Ketchup, Mayo, SpicySauce, French, Mustard, Sugar // 뿌리는 재료
     }
 
     public enum Doneness { Raw, Under, Good, Perfect, Over, Burnt }
@@ -33,10 +33,12 @@ namespace Noreut.Core
                 case Ingredient.Pickle: return "피클";
                 case Ingredient.Corn: return "콘샐러드";
                 case Ingredient.Tomato: return "토마토";
-                case Ingredient.SweetSauce: return "달콤소스";
+                case Ingredient.SweetSauce: return "키위소스";
                 case Ingredient.Ketchup: return "케첩";
                 case Ingredient.Mayo: return "마요";
                 case Ingredient.SpicySauce: return "매콤소스";
+                case Ingredient.French: return "프렌치소스";
+                case Ingredient.Mustard: return "머스타드";
                 default: return "설탕";
             }
         }
@@ -100,7 +102,7 @@ namespace Noreut.Core
         public readonly float[] Cook = new float[2];
         public int DownSide { get; private set; }
         public bool Buttered;
-        public bool WithCabbage;
+        public bool WithCabbage, WithCorn;
 
         public GrillItem(Ingredient kind)
         {
@@ -183,6 +185,8 @@ namespace Noreut.Core
             // 양배추를 섞어 부친 계란은 양배추까지 들어간 것으로 친다.
             if (grilled != null && grilled.WithCabbage)
                 Layers.Add(new Layer { Kind = Ingredient.Cabbage, Quality = quality });
+            if (grilled != null && grilled.WithCorn)
+                Layers.Add(new Layer { Kind = Ingredient.Corn, Quality = quality });
             return true;
         }
 

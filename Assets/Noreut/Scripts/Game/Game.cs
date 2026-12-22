@@ -41,6 +41,8 @@ namespace Noreut
         ToastView heldToast;
         int heldFrom;                     // 구운 재료나 토스트를 집어 온 자리
         readonly GrillItem[] items = new GrillItem[8];
+        readonly GrillItem[] rests = new GrillItem[KitchenBuilder.RestSpots.Length]; // 대기 트레이
+        readonly FoodView[] restViews = new FoodView[KitchenBuilder.RestSpots.Length];
         readonly Toast[] toasts = new Toast[KitchenBuilder.BoardSpots.Length];
         Tap[] taps = Drinks.MakeTaps();
         readonly Transform[] cups = new Transform[3]; // 꼭지 아래 놓인 컵
@@ -67,7 +69,7 @@ namespace Noreut
             foreach (var t in FindObjectsByType<Target>(FindObjectsSortMode.None))
             {
                 places.Add(t);
-                if (t.Kind == TargetKind.Source) sources[t.Ingredient] = t; else if (t.Kind == TargetKind.Tap) tapSpots[t.Index] = t; else if (t.Kind != TargetKind.Slot && t.Kind != TargetKind.Board) stations[t.Kind] = t;
+                if (t.Kind == TargetKind.Source) sources[t.Ingredient] = t; else if (t.Kind == TargetKind.Tap) tapSpots[t.Index] = t; else if (t.Kind != TargetKind.Slot && t.Kind != TargetKind.Board && t.Kind != TargetKind.Rest) stations[t.Kind] = t;
             }
             marker = GameObject.CreatePrimitive(PrimitiveType.Quad); marker.name = "PlaceMarker"; Destroy(marker.GetComponent<Collider>());
             marker.transform.SetParent(kitchen, false); marker.transform.localRotation = Quaternion.Euler(90, 0, 0); marker.transform.localScale = Vector3.one * .24f;
@@ -156,6 +158,7 @@ namespace Noreut
             hoverLine.Show(null); helpLine.Show(null); hover = null; nextObject = null;
             foreach (var s in slots) { if (s.View) Destroy(s.View.gameObject); if (s.Melt) Destroy(s.Melt); s.Item = null; s.View = null; s.Melt = null; Fx.Rate(s.Smoke, 0, Color.white); }
             for (int i = 0; i < boards.Length; i++) { if (boards[i]) Destroy(boards[i].gameObject); boards[i] = null; }
+            for (int i = 0; i < rests.Length; i++) ClearRest(i);
             foreach (var c in customers.Values) if (c) Destroy(c.gameObject);
             customers.Clear();
             taps = Drinks.MakeTaps();
@@ -168,6 +171,7 @@ namespace Noreut
             // 팔지 못하고 남은 것은 재료값을 문다. 아직 안 구운 재료는 도로 넣으면 되니 괜찮다.
             int left = hand.Kind == HandKind.Raw || hand.Kind == HandKind.Topping ? 0 : InHand();
             foreach (var s in slots) if (s.Item != null) left += Food.Cost(s.Item.Kind);
+            foreach (var r in rests) if (r != null) left += Food.Cost(r.Kind);
             foreach (var b in boards) if (b) left += b.Toast.Cost;
             foreach (var t in taps) if (t.Cup) left += DrinkCost;
             Shift.Waste(left);
@@ -268,7 +272,7 @@ namespace Noreut
             var step = Guide || Shift.Tutorial || chore ? NextStep() : default;
             if (step.text == null) nextObject = null;
             if (chore) hud.Checklist(Coach.ChoreList(Shift), Shift.Stage == Stage.Prep ? "출근 준비" : "마감");
-            else hud.Checklist(Guide || Shift.Tutorial ? Coach.Checklist(Shift.Orders, toasts, items, taps, hand) : null, Coach.Title(Shift.Orders));
+            else hud.Checklist(Guide || Shift.Tutorial ? Coach.Checklist(Shift.Orders, toasts, items.Concat(rests).ToArray(), taps, hand) : null, Coach.Title(Shift.Orders));
             hud.Refresh(Shift);
             hud.ShowStep(step.at, step.text, Shift.Tutorial);
             // 도우미: 다음에 할 것이 노랗게 반짝인다. 지금 가리키는 물건이면 흰 윤곽선이 우선.
@@ -392,9 +396,9 @@ namespace Noreut
             hoverLine.Style(new Color(.04f, .55f, 1.3f, 1), 1.15f);
             hoverLine.Show(seen);
             // 놓을 빈자리는 윤곽선을 두를 물건이 없으니 바닥을 밝힌다.
-            bool spotLit = hover && info.can && !seen && (hover.Kind == TargetKind.Slot || hover.Kind == TargetKind.Board);
+            bool spotLit = hover && info.can && !seen && (hover.Kind == TargetKind.Slot || hover.Kind == TargetKind.Board || hover.Kind == TargetKind.Rest);
             if (marker.activeSelf != spotLit) marker.SetActive(spotLit);
-            if (spotLit) marker.transform.localPosition = (hover.Kind == TargetKind.Slot ? KitchenBuilder.Slots[hover.Index] : KitchenBuilder.BoardSpots[hover.Index]) + Vector3.up * .006f;
+            if (spotLit) marker.transform.localPosition = (hover.Kind == TargetKind.Slot ? KitchenBuilder.Slots[hover.Index] : hover.Kind == TargetKind.Rest ? KitchenBuilder.RestSpots[hover.Index] : KitchenBuilder.BoardSpots[hover.Index]) + Vector3.up * .006f;
             if (lookDelay > 0) return;
             if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Q)) hands.Reach(hands.Tip, PutBack);
             else if (hover && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E))) Click(hover);
@@ -417,7 +421,7 @@ namespace Noreut
         }
 
         /// <summary>새로 꺼내 쓰는 것들.</summary>
-        static bool Stock(Target t) => t.Kind == TargetKind.Source || t.Kind == TargetKind.Paper || t.Kind == TargetKind.Cup || t.Kind == TargetKind.Can;
+        static bool Stock(Target t) => t.Kind == TargetKind.Source || t.Kind == TargetKind.Paper || t.Kind == TargetKind.Cup || t.Kind == TargetKind.Can || t.Kind == TargetKind.Butter;
 
         static Vector3 Center(Target t) => t.TryGetComponent<BoxCollider>(out var b) ? t.transform.TransformPoint(b.center) : t.transform.position;
 
@@ -426,6 +430,7 @@ namespace Noreut
             switch (t.Kind)
             {
                 case TargetKind.Slot: return KitchenBuilder.Slots[t.Index];
+                case TargetKind.Rest: return KitchenBuilder.RestSpots[t.Index];
                 case TargetKind.Board: return KitchenBuilder.BoardSpots[t.Index] + Vector3.up * .03f;
                 case TargetKind.Customer: return new Vector3(t.transform.position.x * .6f, 1.22f, .62f);
                 case TargetKind.Trash: return KitchenBuilder.TrashMouth;
@@ -453,7 +458,6 @@ namespace Noreut
             if (chore.HasValue) { DoChore(chore.Value); return; }
             if (t.Kind == TargetKind.Clock || t.Kind == TargetKind.Fire || t.Kind == TargetKind.Sign) { hud.Say("지금은 만질 필요 없어요"); return; }
             if (Shift.Stage == Stage.Close) { hud.Say("장사는 끝났어요. 마감하고 퇴근해요"); return; }
-            if (t.Kind == TargetKind.Butter) { hud.Say("버터는 식빵을 구울 때 저절로 발라져요"); return; }
             if (hand.Empty) Take(t); else Place(t);
             hands.Tilt(hand.Kind == HandKind.Topping && Food.IsSauce(hand.Item) ? new Vector3(0, -.13f, .03f) : new Vector3(0, -.03f, .04f), Quaternion.identity);
         }
@@ -485,11 +489,17 @@ namespace Noreut
         /// <summary>빈손으로 클릭했을 때.</summary>
         void Take(Target t)
         {
-            if (trashMode && (t.Kind == TargetKind.Slot || t.Kind == TargetKind.Board)) { Discard(t); return; }
+            if (trashMode && (t.Kind == TargetKind.Slot || t.Kind == TargetKind.Board || t.Kind == TargetKind.Rest)) { Discard(t); return; }
             if (t.Kind != TargetKind.Trash) trashMode = false;
             switch (t.Kind)
             {
                 case TargetKind.Source: TakeSource(t.Ingredient); break;
+                case TargetKind.Butter: hand.TakeButter(); Grab(Lib.Spawn("brush", null)); Sfx.Play("soft", .4f, 1.2f); break;
+                case TargetKind.Rest:
+                    if (rests[t.Index] == null) { hud.Say("구운 재료를 잠시 두는 트레이예요"); return; }
+                    hand.TakeCooked(rests[t.Index]); heldFrom = FromRest + t.Index;
+                    var waiting = restViews[t.Index]; restViews[t.Index] = null; rests[t.Index] = null;
+                    hands.Hold(waiting.gameObject, new Vector3(0, -.03f, .05f)); Sfx.Play("soft", .5f); break;
                 case TargetKind.Paper:
                     if (!toasts.Any(b => b != null && b.CanWrap)) { Deny("식빵을 덮은 토스트가 있어야 포장해요"); return; }
                     hand.TakePaper(); Grab(Lib.Spawn("paperstack", null)).transform.localScale = Vector3.one * .7f; Sfx.Play("wrap", .3f, 1.5f); break;
@@ -510,10 +520,26 @@ namespace Noreut
                     var b = boards[t.Index];
                     if (!b) { hud.Say("구운 식빵을 여기에 놓으세요"); return; }
                     if (!b.Toast.Wrapped) { hud.Say(b.Toast.Closed ? "포장지를 집어서 토스트를 클릭하세요" : "재료를 집어서 토스트를 클릭하세요"); return; }
-                    boards[t.Index] = null; heldFrom = t.Index; heldToast = b; hand.TakeToast(b.Toast);
-                    hands.Hold(b.gameObject, new Vector3(-.02f, -.05f, .06f)); Sfx.Play("soft"); break;
+                    LiftToast(t.Index); break;
                 default: Deny("포장한 토스트를 먼저 집으세요"); break;
             }
+        }
+
+        void LiftToast(int i)
+        {
+            var b = boards[i]; boards[i] = null; heldFrom = i; heldToast = b; hand.TakeToast(b.Toast);
+            hands.Hold(b.gameObject, new Vector3(-.02f, -.05f, .06f)); Sfx.Play("soft");
+        }
+
+        const int FromRest = 100; // heldFrom이 이 이상이면 트레이에서 집은 것
+        void ClearRest(int i) { if (restViews[i]) Destroy(restViews[i].gameObject); restViews[i] = null; rests[i] = null; }
+
+        /// <summary>든 재료를 트레이에 내려놓는다. 여기서는 더 익지 않는다.</summary>
+        void SetDown(int i)
+        {
+            var g = hand.Grilled; hands.Hold(null); hand.Clear();
+            rests[i] = g; restViews[i] = FoodView.Create(g, kitchen);
+            restViews[i].transform.localPosition = KitchenBuilder.RestSpots[i]; restViews[i].PlayDrop(); Sfx.Play("place", .4f);
         }
 
         static readonly Vector3 CupOffset = new Vector3(0, -.06f, .05f);
@@ -542,7 +568,7 @@ namespace Noreut
         static string Model(Ingredient i)
         {
             bool sauce = Food.IsSauce(i);
-            return i == Ingredient.Egg ? "eggshell" : !sauce ? FoodView.Model(i) : i == Ingredient.Sugar ? "shaker" : i == Ingredient.SweetSauce ? "bottle_sweet" : i == Ingredient.Ketchup ? "bottle_ketchup" : i == Ingredient.Mayo ? "bottle_mayo" : "bottle_spicy";
+            return i == Ingredient.Egg ? "eggshell" : !sauce ? FoodView.Model(i) : i == Ingredient.Sugar ? "shaker" : i == Ingredient.SweetSauce ? "bottle_sweet" : i == Ingredient.Ketchup ? "bottle_ketchup" : i == Ingredient.Mayo ? "bottle_mayo" : i == Ingredient.French ? "bottle_french" : i == Ingredient.Mustard ? "bottle_mustard" : "bottle_spicy";
         }
 
         /// <summary>한 면이 익었으면 뒤집고, 다 익었으면 집는다.</summary>
@@ -551,7 +577,12 @@ namespace Noreut
             var s = slots[i];
             if (s.Item == null) { hud.Say("재료를 집어서 여기에 놓으세요"); return; }
             if (s.Item.IsBurnt) { Waste("탄 " + Food.Name(s.Item.Kind), Food.Cost(s.Item.Kind)); Toss(s.View.gameObject); Empty(s); return; }
-            if (Coach.CanFlip(s.Item, Shift.Hard)) { s.Item.Flip(); FlipFx(i); return; }
+            if (Coach.CanFlip(s.Item, Shift.Hard))
+            {
+                // 같은 재료는 익은 것끼리 한 번에 뒤집는다.
+                for (int k = 0; k < slots.Length; k++) if (k == i || slots[k].Item != null && slots[k].Item.Kind == s.Item.Kind && Coach.CanFlip(slots[k].Item, Shift.Hard)) { slots[k].Item.Flip(); FlipFx(k); }
+                return;
+            }
             if (!Coach.CanLift(s.Item, Shift.Hard)) { hud.Say("아직 익는 중이에요"); return; }
             hand.TakeCooked(s.Item); heldFrom = i;
             var view = s.View; s.View = null; Empty(s);
@@ -573,6 +604,12 @@ namespace Noreut
                     hands.Hold(Bundle(hand.Item, hand.Count), new Vector3(0, -.03f, .04f)); Sfx.Play("soft", .45f, 1 + hand.Count * .08f); return;
                 }
                 PutBack(); if (!same && hand.Empty) Take(t); return;
+            }
+            if (hand.Kind == HandKind.Butter)
+            {
+                if (t.Kind != TargetKind.Slot || !Coach.NeedsButter(items[t.Index])) { Deny(t.Kind == TargetKind.Slot && items[t.Index]?.Kind == Ingredient.Bread ? "이미 발랐어요" : "철판 위 식빵에 발라요"); return; }
+                for (int k = 0; k < slots.Length; k++) if (Coach.NeedsButter(slots[k].Item)) { slots[k].Item.Buttered = true; Melt(k); }
+                Sfx.Play("sizzle", .35f, 1.3f); hands.Hold(null); hand.Clear(); return;
             }
             if (hand.Kind == HandKind.Cup)
             {
@@ -604,7 +641,7 @@ namespace Noreut
                     if (!hand.Empty) { hands.Hold(Bundle(hand.Item, hand.Count), new Vector3(0, -.03f, .04f)); return; }
                     break;
                 case HandKind.Topping:
-                    if (t.Kind == TargetKind.Slot && hand.Item == Ingredient.Cabbage && Coach.CanMix(slots[t.Index].Item)) { slots[t.Index].Item.WithCabbage = true; Sfx.Play("crunch"); break; }
+                    if (t.Kind == TargetKind.Slot && Coach.CanMix(slots[t.Index].Item, hand.Item)) { if (hand.Item == Ingredient.Corn) slots[t.Index].Item.WithCorn = true; else slots[t.Index].Item.WithCabbage = true; Sfx.Play("crunch"); break; }
                     if (t.Kind != TargetKind.Board) { Deny("도마 위 토스트를 클릭하세요"); return; }
                     string no = !board ? "구운 식빵부터 깔아 주세요" : board.Toast.WhyNot(hand.Item);
                     if (no != null) { Deny(no); return; }
@@ -613,6 +650,7 @@ namespace Noreut
                     break;
                 case HandKind.Cooked:
                     if (t.Kind == TargetKind.Slot && slots[t.Index].Item == null) { Restore(t.Index); return; }
+                    if (t.Kind == TargetKind.Rest) { if (rests[t.Index] == null) SetDown(t.Index); else Deny("빈 칸에 놓으세요"); return; }
                     if (t.Kind != TargetKind.Board) { Deny("도마를 클릭해서 올리세요"); return; }
                     string bad = board ? board.Toast.WhyNot(hand.Item) : hand.Item == Ingredient.Bread ? null : "구운 식빵부터 깔아 주세요";
                     if (bad != null) { Deny(bad); return; }
@@ -623,7 +661,8 @@ namespace Noreut
                     if (!board || !board.Toast.Wrap()) { Deny("식빵을 덮은 토스트를 클릭하세요"); return; }
                     board.Sync(); Sfx.Play("wrap");
                     stars.transform.position = KitchenBuilder.BoardSpots[t.Index] + Vector3.up * .08f; stars.Emit(10);
-                    break;
+                    // 감싼 토스트는 바로 손에 든다.
+                    hands.Hold(null); hand.Clear(); LiftToast(t.Index); return;
                 case HandKind.Toast:
                     if (t.Kind == TargetKind.Board && !board) { ToastDown(t.Index); return; }
                     var o = t.Kind == TargetKind.Customer ? Shift.Orders.FirstOrDefault(x => x.Number == t.Index) : t.Kind == TargetKind.Delivery ? Coach.Receiver(Shift.Orders.Where(x => x.Delivery), hand) : null;
@@ -633,7 +672,7 @@ namespace Noreut
             hands.Hold(null); hand.Clear();
         }
 
-        bool Same(Target t) => t.Kind == TargetKind.Paper ? hand.Kind == HandKind.Paper : t.Kind == TargetKind.Cup ? hand.Kind == HandKind.Cup : t.Kind == TargetKind.Can ? hand.Kind == HandKind.Drink && hand.Pour == Drink.Cola : (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Topping) && hand.Item == t.Ingredient;
+        bool Same(Target t) => t.Kind == TargetKind.Butter ? hand.Kind == HandKind.Butter : t.Kind == TargetKind.Paper ? hand.Kind == HandKind.Paper : t.Kind == TargetKind.Cup ? hand.Kind == HandKind.Cup : t.Kind == TargetKind.Can ? hand.Kind == HandKind.Drink && hand.Pour == Drink.Cola : (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Topping) && hand.Item == t.Ingredient;
 
         /// <summary>우클릭: 든 것을 원래 자리로 돌려놓는다.</summary>
         void PutBack()
@@ -642,7 +681,8 @@ namespace Noreut
             if (hand.Kind == HandKind.Toast) { int b = boards[heldFrom] ? FreeBoard() : heldFrom; if (b < 0) Deny("놓을 도마가 없어요"); else ToastDown(b); return; }
             if (hand.Kind == HandKind.Cooked)
             {
-                int i = slots[heldFrom].Item == null ? heldFrom : System.Array.FindIndex(slots, s => s.Item == null);
+                if (heldFrom >= FromRest && rests[heldFrom - FromRest] == null) { SetDown(heldFrom - FromRest); return; }
+                int i = heldFrom < slots.Length && slots[heldFrom].Item == null ? heldFrom : System.Array.FindIndex(slots, s => s.Item == null);
                 if (i < 0) Deny("철판에 자리가 없어요"); else Restore(i);
                 return;
             }
@@ -666,17 +706,19 @@ namespace Noreut
         void Put(Slot s, int i, GrillItem item)
         {
             s.Item = item;
-            item.Buttered = item.Kind == Ingredient.Bread; // 버터는 식빵을 올릴 때 같이 바른다
-            if (item.Buttered)
-            {
-                if (s.Melt) Destroy(s.Melt);
-                s.Melt = Lib.Spawn("melt", kitchen); s.Melt.transform.localPosition = KitchenBuilder.Slots[i] - Vector3.up * .001f;
-            }
+            if (item.Buttered) Melt(i);
             s.View = FoodView.Create(item, kitchen);
             s.View.transform.localPosition = KitchenBuilder.Slots[i];
             s.View.transform.localRotation = Quaternion.Euler(0, Random.Range(-7f, 7f), 0);
             s.View.PlayDrop(); s.Warned = s.Rang = false;
             Sfx.Play("place", .65f);
+        }
+
+        /// <summary>식빵 둘레에 녹은 버터 자국.</summary>
+        void Melt(int i)
+        {
+            var s = slots[i]; if (s.Melt) Destroy(s.Melt);
+            s.Melt = Lib.Spawn("melt", kitchen); s.Melt.transform.localPosition = KitchenBuilder.Slots[i] - Vector3.up * .001f;
         }
 
         void FlipFx(int i)
@@ -703,6 +745,12 @@ namespace Noreut
                 var s = slots[t.Index];
                 if (s.Item == null) { hud.Say("빈자리예요"); return; }
                 Waste(Food.Name(s.Item.Kind), Food.Cost(s.Item.Kind)); Toss(s.View.gameObject); Empty(s);
+            }
+            else if (t.Kind == TargetKind.Rest)
+            {
+                if (rests[t.Index] == null) { hud.Say("빈자리예요"); return; }
+                Waste(Food.Name(rests[t.Index].Kind), Food.Cost(rests[t.Index].Kind));
+                var go = restViews[t.Index].gameObject; restViews[t.Index] = null; rests[t.Index] = null; Toss(go);
             }
             else
             {
@@ -741,6 +789,7 @@ namespace Noreut
         GameObject Visible(Target t)
         {
             if (t.Kind == TargetKind.Slot) return slots[t.Index].View ? slots[t.Index].View.gameObject : null;
+            if (t.Kind == TargetKind.Rest) return restViews[t.Index] ? restViews[t.Index].gameObject : null;
             if (t.Kind == TargetKind.Board) return boards[t.Index] ? boards[t.Index].gameObject : null;
             if (t.Kind == TargetKind.Tap) return cups[t.Index] ? cups[t.Index].gameObject : kitchen.Find(t.Index == 0 ? "Coffee" : "Dispenser").gameObject;
             return t.gameObject;
@@ -756,7 +805,6 @@ namespace Noreut
             if (t.Kind == TargetKind.Sign) return default;
             if (Shift.Stage == Stage.Close) return default;
             if (t.Kind == TargetKind.Gloves) return Shift.Hard ? ("새 장갑 끼기", true) : default;
-            if (t.Kind == TargetKind.Butter) return ("버터: 식빵을 구울 때 저절로 발라요", false);
             if (t.Kind == TargetKind.Trash) return (!hand.Empty ? hand.Name + " 버리기" : trashMode ? "버리기 취소" : "버리기", true);
             return hand.Empty ? DescribeTake(t) : DescribePlace(t);
         }
@@ -770,13 +818,15 @@ namespace Noreut
                 case TargetKind.Cup: return ("컵 집기", true);
                 case TargetKind.Can: return ("콜라 집기", true);
                 case TargetKind.Tap: var tp = taps[t.Index]; return tp.Ready ? (Drinks.Name(tp.Kind) + " 집기", true) : (Drinks.Name(tp.Kind) + (tp.Cup ? " 차는 중" : ": 컵을 놓으세요"), false);
+                case TargetKind.Butter: return ("버터 솔 집기", true);
+                case TargetKind.Rest: return rests[t.Index] == null ? ("대기 트레이", false) : trashMode ? (Food.Name(rests[t.Index].Kind) + " 버리기", true) : ("구운 " + Food.Name(rests[t.Index].Kind) + " 집기", true);
                 case TargetKind.Paper: return toasts.Any(b => b != null && b.CanWrap) ? ("포장지 집기", true) : ("포장지: 식빵을 덮은 다음에 써요", false);
                 case TargetKind.Customer: var w = Shift.Orders.FirstOrDefault(x => x.Number == t.Index); return (w != null && w.Regular >= 0 ? "단골 " + Regular.All[w.Regular].Name : "기다리는 손님", false);
                 case TargetKind.Delivery: return default;
                 case TargetKind.Slot:
                     var it = items[t.Index];
                     if (it == null) return default;
-                    string n = Food.Name(it.Kind) + (it.WithCabbage ? "+양배추" : "");
+                    string n = Food.Name(it.Kind) + (it.WithCabbage ? "+양배추" : "") + (it.WithCorn ? "+콘샐러드" : "") + (Coach.NeedsButter(it) ? "(버터 전)" : "");
                     if (trashMode || it.IsBurnt) return (n + (it.IsBurnt ? " 탔어요! 버리기" : " 버리기"), true);
                     if (Coach.CanFlip(it, Shift.Hard)) return (n + " 뒤집기", true);
                     if (!Coach.CanLift(it, Shift.Hard)) return (n + " 익는 중", false);
@@ -794,6 +844,8 @@ namespace Noreut
             bool loose = hand.Kind != HandKind.Cooked && hand.Kind != HandKind.Toast;
             switch (t.Kind)
             {
+                case TargetKind.Butter: return hand.Kind == HandKind.Butter ? ("도로 놓기", true) : default;
+                case TargetKind.Rest: return hand.Kind != HandKind.Cooked ? default : rests[t.Index] == null ? ("트레이에 내려놓기", true) : ("빈 칸에 놓으세요", false);
                 case TargetKind.Cup: return Same(t) ? ("도로 놓기", true) : default;
                 case TargetKind.Can: return Same(t) ? ("도로 넣기", true) : default;
                 case TargetKind.Tap:
@@ -808,11 +860,12 @@ namespace Noreut
                     return cu.Lines.Any(l => !l.Done) ? ("토스트 건네기", true) : ("토스트는 이미 받았어요", false);
                 case TargetKind.Delivery: return (hand.Kind == HandKind.Toast || hand.Kind == HandKind.Drink) && Shift.Orders.Any(o => o.Delivery) ? ("배달 기사에게 건네기", true) : default;
                 case TargetKind.Slot:
-                    if (hand.Kind == HandKind.Topping) return hand.Item == Ingredient.Cabbage && Coach.CanMix(items[t.Index]) ? ("계란에 양배추 섞기", true) : default;
+                    if (hand.Kind == HandKind.Butter) return Coach.NeedsButter(items[t.Index]) ? ("버터 바르기", true) : items[t.Index]?.Kind == Ingredient.Bread ? ("버터를 바른 식빵", false) : default;
+                    if (hand.Kind == HandKind.Topping) return Coach.CanMix(items[t.Index], hand.Item) ? ($"계란에 {Food.Name(hand.Item)} 섞기", true) : default;
                     return items[t.Index] == null && (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Cooked) ? (hand.Name + " 철판에 놓기", true) : default;
                 default:
                     var b = toasts[t.Index];
-                    if (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Cup || hand.Kind == HandKind.Drink) return default;
+                    if (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Cup || hand.Kind == HandKind.Drink || hand.Kind == HandKind.Butter) return default;
                     if (hand.Kind == HandKind.Paper) return b != null && b.CanWrap ? ("토스트 포장하기", true) : default;
                     if (hand.Kind == HandKind.Toast) return b == null ? ("도마에 내려놓기", true) : default;
                     if (b == null) return hand.Kind == HandKind.Cooked && hand.Item == Ingredient.Bread ? ("식빵 깔기", true) : ("구운 식빵부터 깔아야 해요", false);
@@ -827,11 +880,13 @@ namespace Noreut
             nextObject = null;
             if (hands.Busy) return default;
             if (Shift.NextChore.HasValue) return (Above(Station(Shift.NextChore.Value)), Chores.Text(Shift.NextChore.Value));
-            var s = Coach.Next(Shift.Orders, toasts, items, taps, hand, Shift.Hard);
+            var s = Coach.Next(Shift.Orders, toasts, items, rests, taps, hand, Shift.Hard);
             switch (s.Kind)
             {
                 case StepKind.Source: return (Above(s.Item), s.Text);
                 case StepKind.Paper: return (Above(TargetKind.Paper), s.Text);
+                case StepKind.Butter: return (Above(TargetKind.Butter), s.Text);
+                case StepKind.Rest: return (Point(restViews[s.Index] ? restViews[s.Index].gameObject : kitchen.Find("Tray").gameObject, KitchenBuilder.RestSpots[s.Index] + Vector3.up * .05f), s.Text);
                 case StepKind.Trash: return (Above(TargetKind.Trash), s.Text);
                 case StepKind.Cup: return (Above(TargetKind.Cup), s.Text);
                 case StepKind.Can: return (Above(TargetKind.Can), s.Text);

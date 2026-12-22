@@ -13,6 +13,7 @@ namespace Noreut
         readonly List<(Renderer r, int slot, int side)> faces = new List<(Renderer, int, int)>();
         readonly int[] shown = { -1, -1 };
         bool shownCabbage;
+        Transform corn;
         MaterialPropertyBlock block;
         float flip = 1f, spin, fromSpin, drop = 1f, dropFrom;
 
@@ -73,6 +74,12 @@ namespace Noreut
 
         void Refresh()
         {
+            if (Item.WithCorn && !corn)
+            {
+                // 계란에 콕콕 박힌 옥수수. 뒤집어도 보이게 양면에 붙인다.
+                corn = Lib.Spawn("corn", pivot).transform; corn.localPosition = Vector3.up * .002f;
+                var under = Lib.Spawn("corn", pivot).transform; under.localPosition = Vector3.down * .002f; under.localRotation = Quaternion.Euler(180, 40, 0);
+            }
             bool cabbageChanged = shownCabbage != Item.WithCabbage;
             shownCabbage = Item.WithCabbage;
             for (int side = 0; side < 2; side++)
@@ -137,13 +144,14 @@ namespace Noreut
                 var l = Toast.Layers[shown];
                 // 계란에 섞은 양배추는 계란 텍스처에 이미 보인다.
                 if (l.Kind == Ingredient.Cabbage && shown > 0 && Toast.Layers[shown - 1].Grilled != null && Toast.Layers[shown - 1].Grilled.WithCabbage) continue;
+                if (l.Kind == Ingredient.Corn && shown > 0 && (Toast.Layers[shown - 1].Grilled?.WithCorn ?? shown > 1 && Toast.Layers[shown - 2].Grilled != null && Toast.Layers[shown - 2].Grilled.WithCorn)) continue;
                 Transform t;
                 if (l.Grilled != null) t = FoodView.Create(l.Grilled, stack).transform;
                 else if (l.Kind == Ingredient.Sugar) t = Lib.Spawn("sugar", stack).transform;
                 else if (Food.IsSauce(l.Kind))
                 {
                     var go = Lib.Spawn("sauce", stack);
-                    Lib.SwapMaterial(go, "SauceSweet", l.Kind == Ingredient.Ketchup ? "SauceKetchup" : l.Kind == Ingredient.Mayo ? "SauceMayo" : l.Kind == Ingredient.SpicySauce ? "SauceSpicy" : "SauceSweet");
+                    Lib.SwapMaterial(go, "SauceSweet", l.Kind == Ingredient.Ketchup ? "SauceKetchup" : l.Kind == Ingredient.Mayo ? "SauceMayo" : l.Kind == Ingredient.SpicySauce ? "SauceSpicy" : l.Kind == Ingredient.French ? "SauceFrench" : l.Kind == Ingredient.Mustard ? "SauceMustard" : "SauceSweet");
                     t = go.transform;
                 }
                 else t = Lib.Spawn(FoodView.Model(l.Kind), stack).transform;
