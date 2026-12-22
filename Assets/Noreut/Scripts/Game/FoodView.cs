@@ -137,6 +137,13 @@ namespace Noreut
             return v;
         }
 
+        /// <summary>재료를 뺀 뒤 남은 것으로 다시 쌓는다.</summary>
+        public void Rebuild()
+        {
+            foreach (Transform t in stack) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
+            shown = 0; top = 0; dome = -1; Sync();
+        }
+
         public void Sync()
         {
             for (; shown < Toast.Layers.Count; shown++)

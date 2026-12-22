@@ -147,6 +147,8 @@ namespace Noreut.Core
         public Ingredient Kind;
         public float Quality;
         public GrillItem Grilled;
+        /// <summary>계란에 섞여 함께 올라간 것. 계란과 같이 빠진다.</summary>
+        public bool Mixed;
     }
 
     /// <summary>조립대 위에서 만들고 있는 토스트.</summary>
@@ -184,10 +186,21 @@ namespace Noreut.Core
             Layers.Add(new Layer { Kind = i, Quality = quality, Grilled = grilled });
             // 양배추를 섞어 부친 계란은 양배추까지 들어간 것으로 친다.
             if (grilled != null && grilled.WithCabbage)
-                Layers.Add(new Layer { Kind = Ingredient.Cabbage, Quality = quality });
+                Layers.Add(new Layer { Kind = Ingredient.Cabbage, Quality = quality, Mixed = true });
             if (grilled != null && grilled.WithCorn)
-                Layers.Add(new Layer { Kind = Ingredient.Corn, Quality = quality });
+                Layers.Add(new Layer { Kind = Ingredient.Corn, Quality = quality, Mixed = true });
             return true;
+        }
+
+        /// <summary>맨 위 재료를 도로 뺀다. 포장한 뒤에는 못 뺀다.</summary>
+        public Layer? Undo()
+        {
+            if (Wrapped || Layers.Count == 0) return null;
+            int i = Layers.Count - 1;
+            while (i > 0 && Layers[i].Mixed) i--;
+            var top = Layers[i];
+            Layers.RemoveRange(i, Layers.Count - i);
+            return top;
         }
 
         public bool Wrap()

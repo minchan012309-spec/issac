@@ -246,9 +246,9 @@ namespace Noreut
                 listRows.Add((dot, Label(listBox, "", 19, Cream, TL, TL, new Vector2(42, -48 - i * 29), new Vector2(250, 28), TextAnchor.MiddleLeft)));
             }
             listBox.gameObject.SetActive(false);
-            hint = Chip(play, BC, BC, new Vector2(0, 196), 38, 19);
-            toast = Chip(play, BC, BC, new Vector2(0, 142), 40, 20);
-            cursorText = Chip(play, BC, BC, new Vector2(0, 196), 38, 19); cursorTip = (RectTransform)cursorText.transform.parent; cursorTip.gameObject.SetActive(false);
+            hint = Chip(play, BC, BC, new Vector2(0, 196), 48, 26);
+            toast = Chip(play, BC, BC, new Vector2(0, 138), 46, 24);
+            cursorText = Chip(play, BC, BC, new Vector2(0, 196), 48, 26); cursorTip = (RectTransform)cursorText.transform.parent; cursorTip.gameObject.SetActive(false);
             cursorIcon = Rect(cursorTip, CL, CL, new Vector2(10, 0), new Vector2(21, 27), "Mouse").gameObject.AddComponent<Image>(); cursorIcon.sprite = mouseLeft; cursorIcon.raycastTarget = false;
             banner = Rect(play, CC, CC, new Vector2(0, 210), new Vector2(1920, 104), "Banner");
             var strip = banner.gameObject.AddComponent<Image>(); strip.color = A(Navy, .5f); strip.raycastTarget = false;
@@ -270,7 +270,7 @@ namespace Noreut
         }
 
         /// <summary>"식빵 집기"를 "식빵 집으려면 클릭하세요."로 바꾼다.</summary>
-        static readonly (string from, string to)[] Verbs = { ("버리기 취소", "버리기를 취소하려면"), ("뒤집기", "뒤집으려면"), ("집기", "집으려면"), ("내려놓기", "내려놓으려면"), ("놓기", "놓으려면"), ("올리기", "올리려면"), ("뿌리기", "뿌리려면"), ("버리기", "버리려면"), ("건네기", "건네려면"), ("포장하기", "포장하려면"), ("덮기", "덮으려면"), ("깔기", "깔려면"), ("섞기", "섞으려면"), ("따르기", "따르려면"), ("넣기", "넣으려면"), ("들기", "들려면"), ("끼기", "끼려면"), ("감싸기", "감싸려면"), ("찍기", "찍으려면"), ("켜기", "켜려면"), ("끄기", "끄려면"), ("바꾸기", "바꾸려면"), ("두기", "두려면"), ("바르기", "바르려면") };
+        static readonly (string from, string to)[] Verbs = { ("버리기 취소", "버리기를 취소하려면"), ("뒤집기", "뒤집으려면"), ("집기", "집으려면"), ("내려놓기", "내려놓으려면"), ("놓기", "놓으려면"), ("올리기", "올리려면"), ("뿌리기", "뿌리려면"), ("버리기", "버리려면"), ("건네기", "건네려면"), ("포장하기", "포장하려면"), ("덮기", "덮으려면"), ("깔기", "깔려면"), ("섞기", "섞으려면"), ("따르기", "따르려면"), ("넣기", "넣으려면"), ("들기", "들려면"), ("끼기", "끼려면"), ("감싸기", "감싸려면"), ("찍기", "찍으려면"), ("켜기", "켜려면"), ("끄기", "끄려면"), ("바꾸기", "바꾸려면"), ("두기", "두려면"), ("바르기", "바르려면"), ("마감하기", "마감하려면") };
         public static string Ask(string s)
         {
             foreach (var (from, to) in Verbs) if (s.EndsWith(from)) return s.Substring(0, s.Length - from.Length) + to + " 클릭하세요.";
@@ -444,6 +444,7 @@ namespace Noreut
             goal.text = s.Stage == Core.Stage.Open ? $"손님 {s.Guests}/{s.Goal}" : s.Stage == Core.Stage.Prep ? "준비중" : "마감";
             dayBar.rectTransform.sizeDelta = new Vector2(Mathf.Max(8, 308 * Mathf.Clamp01(s.Elapsed / s.Duration)), 8);
             eventText.text = s.Rush ? "<color=#ff7a5c>러시 타임! 주문이 몰려요</color>" : s.Special != null ? "오늘의 메뉴: " + s.Special.Name : Calendar.Name(s.Event);
+            if (s.CanClose) eventText.text = "<color=#ffc845>목표 달성! 불을 끄면 마감</color>";
             money.text = $"{s.Earned:n0}원"; tips.text = s.Wasted > 0 ? $"팁 {s.Tips:n0}  버림 -{s.Wasted:n0}" : $"그중 팁 {s.Tips:n0}원";
             combo.text = s.Combo > 1 ? $"{s.Combo} 콤보" : ""; comboT = Mathf.MoveTowards(comboT, 0, Time.deltaTime * 4); combo.transform.localScale = Vector3.one * (1 + comboT * .35f);
             hygiene.rectTransform.sizeDelta = new Vector2(Mathf.Max(16, 264 * s.Hygiene), 16); hygiene.color = s.Hygiene < .35f ? Red : s.Hygiene < .65f ? Yolk : Green;
@@ -484,10 +485,10 @@ namespace Noreut
             if (!on || cursorShown == s && cursorCan == can) return;
             cursorCan = can; cursorShown = s; cursorText.text = can ? Ask(s) : s; cursorText.color = A(Cream, can ? .95f : .7f);
             cursorIcon.gameObject.SetActive(can); cursorText.rectTransform.anchoredPosition = new Vector2(can ? 14 : 0, 1);
-            cursorTip.sizeDelta = new Vector2(cursorText.preferredWidth + (can ? 58 : 30), 38);
+            cursorTip.sizeDelta = new Vector2(cursorText.preferredWidth + (can ? 64 : 36), 48);
         }
 
-        public void Say(string s) { Fit(toast, s); toastT = 1.8f; }
+        public void Say(string s, float seconds = 1.8f) { Fit(toast, s); toastT = seconds; }
         public void Banner(string a, string b) { bannerTitle.text = a; bannerSub.text = b; bannerT = 0; banner.gameObject.SetActive(true); }
         public void Pop(string s, Color c, int size = 34, float y = 40, float life = 1.3f)
         {
@@ -593,7 +594,7 @@ namespace Noreut
             Item(s, "설정", -826, () => ShowOptions(ShowTitle));
             Item(s, "게임 방법", -884, () => ShowBook(ShowTitle));
             Item(s, "만든 재료들", -942, () => ShowCredits(ShowTitle));
-            Item(s, "게임 종료", -1000, game.Quit);
+            if (!Options.Booth) Item(s, "게임 종료", -1000, game.Quit); // 부스에서는 손님이 끄지 못하게 숨긴다. 운영자는 Alt+F4
             Shade(Label(title, $"{Calendar.Text(c.day)}, {Calendar.Name(Calendar.Event(c.day))}   모은 돈 {c.money:n0}원", 26, Cream, TR, TR, new Vector2(-32, -24), new Vector2(700, 34), TextAnchor.UpperRight));
             var note = Box(title, BR, BR, new Vector2(-20, 16), new Vector2(590, 44), A(Navy, .7f));
             Label(note.transform, "비공식 팬 게임입니다. 가게, 메뉴, 손님은 모두 가상입니다.", 20, Cream, CC, CC, new Vector2(0, 1), new Vector2(570, 30), TextAnchor.MiddleCenter);
@@ -781,7 +782,7 @@ namespace Noreut
                 var k = Box(stage, TL, TL, new Vector2(110, -170 - i * 72), new Vector2(50, 50), Yolk); Label(k.transform, (i + 1).ToString(), 28, Navy, CC, CC, Vector2.zero, new Vector2(50, 50), TextAnchor.MiddleCenter, black);
                 Label(stage, steps[i], 28, Cream, TL, TL, new Vector2(184, -178 - i * 72), new Vector2(760, 38), TextAnchor.UpperLeft);
             }
-            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n재료는 마음대로 골라요. 대신 버리거나 남기면 재료값이 빠져요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
+            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기, 빈손이면 맨 위 재료 빼기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n재료는 마음대로 골라요. 대신 버리거나 남기면 재료값이 빠져요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
             Label(stage, "레시피", 60, Yolk, TL, TL, new Vector2(1010, -70), new Vector2(500, 70), TextAnchor.UpperLeft, display);
             for (int i = 0; i < Recipe.Menu.Length + Drinks.All.Length; i++)
             {
@@ -824,9 +825,10 @@ namespace Noreut
                 bool max = lv >= Career.MaxLevel;
                 Btn(b.transform, max ? "완료" : $"{c.Cost(u):n0}원", CR, CR, new Vector2(-22, 0), new Vector2(210, 68), Yolk, Navy, () => { if (c.Buy(u)) { game.Save(); Sfx.Play("cash"); ShowResult(s); } }, 30).interactable = !max && c.money >= c.Cost(u);
             }
-            Btn(stage, $"{c.day}일차 출근", TL, TL, new Vector2(1000, -800), new Vector2(500, 100), Yolk, Navy, game.StartDay, 46);
+            // 부스에서는 한 판씩 돌아가며 하므로 다음 사람에게 넘기는 것이 큰 버튼이다.
+            Btn(stage, Options.Booth ? "다음 사람에게 넘기기" : $"{c.day}일차 출근", TL, TL, new Vector2(1000, -800), new Vector2(500, 100), Yolk, Navy, Options.Booth ? (Action)game.QuitToTitle : game.StartDay, Options.Booth ? 40 : 46);
             Label(stage, $"내일은 {Calendar.Text(c.day)}, {Calendar.Name(Calendar.Event(c.day))}: {Calendar.Info(Calendar.Event(c.day), c.day)}", 24, A(Cream, .8f), TL, TL, new Vector2(1000, -918), new Vector2(790, 32), TextAnchor.UpperLeft);
-            Btn(stage, "처음 화면", TL, TL, new Vector2(1520, -800), new Vector2(270, 100), A(Cream, .16f), Cream, game.QuitToTitle, 30);
+            Btn(stage, Options.Booth ? $"{c.day}일차 이어 하기" : "처음 화면", TL, TL, new Vector2(1520, -800), new Vector2(270, 100), A(Cream, .16f), Cream, Options.Booth ? (Action)game.StartDay : game.QuitToTitle, 30);
         }
     }
     /// <summary>마우스를 올리면 살짝 커지는 버튼 반응.</summary>

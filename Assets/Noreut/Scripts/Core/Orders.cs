@@ -113,6 +113,22 @@ namespace Noreut.Core
             return v;
         }
 
+        /// <summary>방금 올린 것이 주문과 안 맞으면 알려 준다. 맞으면 null.</summary>
+        public static string Slip(IEnumerable<Order> orders, Toast toast, Ingredient added)
+        {
+            var open = orders.SelectMany(o => o.Lines).Where(l => !l.Done).ToList();
+            if (open.Count == 0) return null;
+            string Name(Ingredient i) => Food.Name(i);
+            if (added != Ingredient.Bread)
+            {
+                if (open.Any(l => l.Required().TryGetValue(added, out int n) && toast.Count(added) <= n)) return null;
+                return open.Any(l => l.Required().ContainsKey(added)) ? "이미 충분히 넣었어요 (" + Name(added) + ")" : "주문에 없는 재료예요 (" + Name(added) + ")";
+            }
+            if (!toast.Closed) return null;
+            var lacks = open.Select(l => l.Required().Where(kv => toast.Count(kv.Key) < kv.Value).Select(kv => kv.Key).ToList()).OrderBy(l => l.Count).First();
+            return lacks.Count == 0 ? null : string.Join(", ", lacks.Select(Name)) + " 빠졌어요";
+        }
+
         /// <summary>주문 안에서 이 토스트와 제일 잘 맞는 줄.</summary>
         public static OrderLine BestLine(Order o, Toast t, out Verdict verdict)
         {

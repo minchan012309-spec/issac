@@ -135,6 +135,33 @@ static class CoreTests
         Check(ts.Serve(ts.Orders[0], Make(ts.Orders[0].Lines[0])).OrderComplete && !ts.Tutorial, "첫 서빙으로 튜토리얼 종료");
         ts.Tick(0.1f); Check(ts.Elapsed > 0, "튜토리얼 뒤 시간이 흐른다");
 
+        // 잘못 올린 재료 빼기와 주문 확인
+        {
+            var o = new Order(); o.Lines.Add(new OrderLine { Recipe = Recipe.Find("햄치즈 토스트") }); var asks = new[] { o };
+            var u = new Toast(); u.Add(Ingredient.Bread, 1, Cooked(Ingredient.Bread));
+            Check(Judge.Slip(asks, u, Ingredient.Bread) == null, "첫 식빵은 괜찮다");
+            u.Add(Ingredient.Pickle); Check(Judge.Slip(asks, u, Ingredient.Pickle).Contains("주문에 없는"), "없는 재료를 알려 준다");
+            Check(u.Undo().Value.Kind == Ingredient.Pickle && u.Layers.Count == 1, "맨 위 빼기");
+            u.Add(Ingredient.Cheese); Check(Judge.Slip(asks, u, Ingredient.Cheese) == null, "맞는 재료는 조용하다");
+            var egg = Cooked(Ingredient.Egg); egg.WithCabbage = egg.WithCorn = true; u.Add(Ingredient.Egg, 1, egg);
+            Check(u.Layers.Count == 5 && u.Undo().Value.Grilled == egg && u.Layers.Count == 2, "섞은 계란은 통째로 빠진다");
+            u.Add(Ingredient.Bread, 1, Cooked(Ingredient.Bread)); Check(Judge.Slip(asks, u, Ingredient.Bread).Contains("햄"), "덮을 때 빠진 것을 알려 준다");
+            Check(u.Undo().Value.Kind == Ingredient.Bread && !u.Closed, "덮은 빵도 다시 연다");
+            u.Undo(); u.Undo(); Check(u.Undo() == null, "빈 토스트"); Check(!Make(o.Lines[0]).Undo().HasValue, "포장하면 못 뺀다");
+        }
+        // 쉬움: 오래 걸려도 조급해하지 않고, 목표를 채우면 일찍 닫을 수 있다.
+        {
+            int closed = 0; var s = new Shift(new Career(), 9); Open(s); s.Closed += () => closed++;
+            while (s.Guests < s.Goal)
+            {
+                Check(!s.CloseEarly(), "목표 전에는 못 닫는다");
+                while (s.Orders.Count == 0) s.Tick(.1f);
+                for (int i = 0; i < 3000; i++) s.Tick(.1f);
+                var o = s.Orders[0]; Check(o.PatienceRatio >= .5f, "쉬움 손님은 느긋하다"); Pour(s, o); if (o.Lines.Count > 0) s.Serve(o, Make(o.Lines[0]));
+            }
+            Check(s.StarAverage >= 4.5f, "느려도 잘 만들면 별점 4.5"); Check(s.CloseEarly() && closed == 1 && s.Stage == Stage.Close && !s.CloseEarly() && s.Do(Chore.FireOff), "일찍 닫기");
+        }
+
         // 안내는 먼저 온 손님을 끝까지 챙긴 다음에야 다음 손님으로 넘어간다.
         {
             Order Ask(int n, string recipe, params Drink[] cups) { var o = new Order { Number = n, MaxPatience = 100, Patience = n == 1 ? 90 : 10 }; if (recipe != null) o.Lines.Add(new OrderLine { Recipe = Recipe.Find(recipe) }); foreach (var d in cups) o.Drinks.Add(new DrinkLine { Kind = d }); return o; }

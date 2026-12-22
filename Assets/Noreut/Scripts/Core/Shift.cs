@@ -69,6 +69,8 @@ namespace Noreut.Core
         public int MaxOrders => Hard ? 4 : Easy ? 1 : 3;
         /// <summary>쉬움에서 손님이 돌아가고 다음 손님이 올 때까지의 초.</summary>
         public const float EasyBreath = 2f;
+        /// <summary>쉬움 손님은 이 아래로는 조급해하지 않는다. 화난 모습도 없고 별점도 덜 깎인다.</summary>
+        public const float CalmFloor = .5f;
         /// <summary>더 올 손님이 없는지. 쉬움은 목표를 채울 때까지 계속 온다.</summary>
         public bool NoMoreGuests => TimeLeft < LastCall && !(Easy && !Cleared);
         /// <summary>문 닫기 이만큼 전부터는 새 손님을 받지 않는다.</summary>
@@ -127,6 +129,11 @@ namespace Noreut.Core
         public Chore? NextChore => Stage == Stage.Prep || Stage == Stage.Close ? (Chore)chores : (Chore?)null;
         public event Action Closed;
 
+        /// <summary>목표를 채웠으면 시간이 남아도 마감할 수 있다.</summary>
+        public bool CanClose => Stage == Stage.Open && Cleared;
+        public bool CloseEarly() { if (!CanClose) return false; Shut(); return true; }
+        void Shut() { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); }
+
         public bool Do(Chore c)
         {
             if (NextChore != c) return false;
@@ -166,7 +173,7 @@ namespace Noreut.Core
             if (Stage != Stage.Open) return;
             // 쉬움은 시간이 지나도 목표 손님을 다 챙길 때까지 문을 닫지 않는다.
             bool late = Easy && !Cleared;
-            if (!late && (Closing || !Tutorial && TimeLeft < LastCall && Orders.Count == 0)) { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); return; }
+            if (!late && (Closing || !Tutorial && TimeLeft < LastCall && Orders.Count == 0)) { Shut(); return; }
             if (Tutorial)
             {
                 if (Orders.Count == 0) Spawn();
@@ -182,7 +189,7 @@ namespace Noreut.Core
             for (int i = Orders.Count - 1; i >= 0; i--)
             {
                 var o = Orders[i];
-                o.Patience = Math.Max(0, o.Patience - dt);
+                o.Patience = Math.Max(Easy ? o.MaxPatience * CalmFloor : 0, o.Patience - dt);
                 if (o.Patience > 0 || Easy) continue;
                 Orders.RemoveAt(i);
                 Lost++;

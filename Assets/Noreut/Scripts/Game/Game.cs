@@ -141,7 +141,7 @@ namespace Noreut
             Turn(TargetKind.Sign, "SignOpen", "SignShut"); stations[TargetKind.Fire].transform.parent.Find("FireKnob").localRotation = Quaternion.identity;
             hands.Speed = Career.HandSpeed;
             hands.SetDirt(0);
-            rushAnnounced = lastCall = false;
+            rushAnnounced = lastCall = false; closeAsk = 0;
             Phase = Phase.Playing;
             Time.timeScale = 1;
             spot = Eye; walk = Vector3.zero; yaw = 0; pitch = 24; lookDelay = .15f;
@@ -222,7 +222,21 @@ namespace Noreut
 #endif
         }
 
-        public void QuitToTitle() { Time.timeScale = 1; Phase = Phase.Title; Cleanup(); Shift = null; Sfx.Sizzle(0); hud.ShowPause(false); hud.ShowTitle(); }
+        const float IdleSeconds = 90;
+        float idle, closeAsk;
+        /// <summary>부스에서는 처음 화면으로 갈 때마다 1일차와 기본 조작으로 되돌려 다음 사람을 맞는다.</summary>
+        void NextPlayer() { if (!Options.Booth) return; Career = new Career(); Options.FreshPlayer(); Unlock(1); }
+
+        /// <summary>부스에서 하던 사람이 그냥 가 버리면 처음 화면으로 돌아간다. 정산 화면은 운영자가 확인하도록 그대로 둔다.</summary>
+        void WatchIdle()
+        {
+            if (!Options.Booth || Phase == Phase.Title || Phase == Phase.Result) { idle = 0; return; }
+            bool used = Input.anyKey || Mathf.Abs(Input.GetAxisRaw("Mouse X")) + Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0;
+            idle = used ? 0 : idle + Mathf.Min(Time.unscaledDeltaTime, .1f);
+            if (idle > IdleSeconds) QuitToTitle();
+        }
+
+        public void QuitToTitle() { Time.timeScale = 1; Phase = Phase.Title; Cleanup(); Shift = null; Sfx.Sizzle(0); hud.ShowPause(false); NextPlayer(); hud.ShowTitle(); }
 
         void EndDay()
         {
@@ -255,6 +269,7 @@ namespace Noreut
         // ---------- 매 프레임 ----------
         void Update()
         {
+            WatchIdle();
             LockMouse(Phase == Phase.Playing);
             Look();
             if (Input.GetKeyDown(KeyCode.Escape) && !hud.Back()) TogglePause();
@@ -388,7 +403,8 @@ namespace Noreut
         {
             var ray = new Ray(cam.transform.position, cam.transform.forward);
             hover = Physics.Raycast(ray, out var hit, 10) ? hit.collider.GetComponentInParent<Target>() : null;
-            if (Options.Now.aimHelp && (!hover || !Describe(hover).can)) hover = Nearest(ray) ?? hover;
+            bool undo = hover && hand.Empty && hover.Kind == TargetKind.Board && CanUndo(hover.Index); // 만들던 토스트를 똑바로 보면 옆 물건으로 넘기지 않는다
+            if (Options.Now.aimHelp && !undo && (!hover || !Describe(hover).can)) hover = Nearest(ray) ?? hover;
             var info = hover ? Describe(hover) : default;
             if (string.IsNullOrEmpty(info.text) && !hand.Empty) info = (hand.Name + " 들고 있음", false);
             hud.Cursor(info.text, info.can);
@@ -400,7 +416,11 @@ namespace Noreut
             if (marker.activeSelf != spotLit) marker.SetActive(spotLit);
             if (spotLit) marker.transform.localPosition = (hover.Kind == TargetKind.Slot ? KitchenBuilder.Slots[hover.Index] : hover.Kind == TargetKind.Rest ? KitchenBuilder.RestSpots[hover.Index] : KitchenBuilder.BoardSpots[hover.Index]) + Vector3.up * .006f;
             if (lookDelay > 0) return;
-            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Q)) hands.Reach(hands.Tip, PutBack);
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Q))
+            {
+                if (hand.Empty && hover && hover.Kind == TargetKind.Board && CanUndo(hover.Index)) { int b = hover.Index; hands.Reach(Aim(hover), () => TakeOff(b)); }
+                else hands.Reach(hands.Tip, PutBack);
+            }
             else if (hover && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E))) Click(hover);
         }
 
@@ -410,7 +430,7 @@ namespace Noreut
             Target best = null; float least = 6.5f;
             void Try(Target t)
             {
-                if (!t || !t.isActiveAndEnabled || t.Kind == TargetKind.Trash || t.Kind == TargetKind.Gloves) return;
+                if (!t || !t.isActiveAndEnabled || t.Kind == TargetKind.Trash || t.Kind == TargetKind.Gloves || t.Kind == TargetKind.Fire && Shift.Stage == Stage.Open) return;
                 if (!hand.Empty && Stock(t)) return; // 들고 있을 때는 놓을 곳만
                 float angle = Vector3.Angle(ray.direction, Center(t) - ray.origin);
                 if (angle < least && Describe(t).can) { least = angle; best = t; }
@@ -456,6 +476,12 @@ namespace Noreut
             if (t.Kind == TargetKind.Gloves) { if (!Shift.Hard) return; Shift.ChangeGloves(); hands.SetDirt(0); Sfx.Play("glove"); hud.Pop("새 장갑!", Hud.Yolk); return; }
             var chore = ChoreOf(t);
             if (chore.HasValue) { DoChore(chore.Value); return; }
+            if (t.Kind == TargetKind.Fire && Shift.CanClose && hand.Empty)
+            {
+                // 철판 바로 옆이라 잘못 눌러 끝나지 않게 두 번 눌러야 닫는다.
+                if (Time.time > closeAsk) { closeAsk = Time.time + 3; hud.Say("한 번 더 누르면 불을 끄고 마감해요"); Sfx.Play("click"); return; }
+                Shift.CloseEarly(); DoChore(Chore.FireOff); return;
+            }
             if (t.Kind == TargetKind.Clock || t.Kind == TargetKind.Fire || t.Kind == TargetKind.Sign) { hud.Say("지금은 만질 필요 없어요"); return; }
             if (Shift.Stage == Stage.Close) { hud.Say("장사는 끝났어요. 마감하고 퇴근해요"); return; }
             if (hand.Empty) Take(t); else Place(t);
@@ -645,7 +671,7 @@ namespace Noreut
                     if (t.Kind != TargetKind.Board) { Deny("도마 위 토스트를 클릭하세요"); return; }
                     string no = !board ? "구운 식빵부터 깔아 주세요" : board.Toast.WhyNot(hand.Item);
                     if (no != null) { Deny(no); return; }
-                    board.Toast.Add(hand.Item); board.Sync();
+                    board.Toast.Add(hand.Item); board.Sync(); Check(board.Toast, hand.Item);
                     Sfx.Play(!Food.IsSauce(hand.Item) ? hand.Item == Ingredient.Cheese ? "soft" : "crunch" : hand.Item == Ingredient.Sugar ? "sprinkle" : "squirt");
                     break;
                 case HandKind.Cooked:
@@ -655,7 +681,7 @@ namespace Noreut
                     string bad = board ? board.Toast.WhyNot(hand.Item) : hand.Item == Ingredient.Bread ? null : "구운 식빵부터 깔아 주세요";
                     if (bad != null) { Deny(bad); return; }
                     if (!board) board = boards[t.Index] = ToastView.Create(kitchen, KitchenBuilder.BoardSpots[t.Index]);
-                    board.Toast.Add(hand.Item, hand.Grilled.Quality, hand.Grilled); board.Sync(); Sfx.Play("soft");
+                    board.Toast.Add(hand.Item, hand.Grilled.Quality, hand.Grilled); board.Sync(); Sfx.Play("soft"); Check(board.Toast, hand.Item);
                     break;
                 case HandKind.Paper:
                     if (!board || !board.Toast.Wrap()) { Deny("식빵을 덮은 토스트를 클릭하세요"); return; }
@@ -670,6 +696,31 @@ namespace Noreut
                     Finish(o, heldToast); return;
             }
             hands.Hold(null); hand.Clear();
+        }
+
+        /// <summary>주문과 다르게 만들었으면 건네기 전에 알려 준다. 막지는 않는다. 어려움에서는 스스로 확인한다.</summary>
+        void Check(Toast t, Ingredient added)
+        {
+            string slip = Shift.Hard ? null : Judge.Slip(Shift.Orders, t, added);
+            if (slip != null) { hud.Say(slip + ". 우클릭하면 도로 빼요", 3.5f); Sfx.Play("error", .3f); }
+        }
+
+        bool CanUndo(int i) => Shift.Stage == Stage.Open && boards[i] && !boards[i].Toast.Wrapped;
+
+        /// <summary>빈손으로 토스트를 우클릭: 맨 위 재료를 뺀다. 구운 것은 손에 들고, 나머지는 제자리로 간다.</summary>
+        void TakeOff(int i)
+        {
+            if (Phase != Phase.Playing || !hand.Empty || !CanUndo(i)) return;
+            var b = boards[i]; var top = b.Toast.Undo();
+            if (!top.HasValue) return;
+            if (b.Toast.Layers.Count == 0) { boards[i] = null; Destroy(b.gameObject); } else b.Rebuild();
+            if (top.Value.Grilled != null)
+            {
+                hand.TakeCooked(top.Value.Grilled); heldFrom = 0;
+                var v = FoodView.Create(top.Value.Grilled, kitchen); v.transform.position = hands.Tip;
+                hands.Hold(v.gameObject, new Vector3(0, -.03f, .05f));
+            }
+            hud.Say(Food.Name(top.Value.Kind) + " 뺐어요"); Sfx.Play("soft", .5f);
         }
 
         bool Same(Target t) => t.Kind == TargetKind.Butter ? hand.Kind == HandKind.Butter : t.Kind == TargetKind.Paper ? hand.Kind == HandKind.Paper : t.Kind == TargetKind.Cup ? hand.Kind == HandKind.Cup : t.Kind == TargetKind.Can ? hand.Kind == HandKind.Drink && hand.Pour == Drink.Cola : (hand.Kind == HandKind.Raw || hand.Kind == HandKind.Topping) && hand.Item == t.Ingredient;
@@ -781,6 +832,7 @@ namespace Noreut
             if (c) { stars.transform.position = c.transform.position + new Vector3(0, 1.45f, -.25f); if (good) stars.Emit(16); c.React(good); }
             if (!r.OrderComplete) return;
             hud.RemoveTicket(o, true);
+            if (Shift.Guests == Shift.Goal) { hud.Banner("목표 달성!", Shift.Closing ? "이제 마감하고 퇴근해요" : "더 팔아도 되고, 철판 불을 끄면 바로 마감할 수 있어요"); Sfx.Play("perfect", .6f); }
             if (c) { hud.Talk(c.transform, o.Regular >= 0 ? Regular.All[o.Regular].Name : null, !good ? "음..." : o.Regular >= 0 ? Regular.All[o.Regular].Thanks : "잘 먹겠습니다!", 0); c.Leave(good); customers.Remove(o); LineUp(); }
         }
 
@@ -801,7 +853,7 @@ namespace Noreut
             var chore = ChoreOf(t);
             if (chore.HasValue) return (Chores.Text(chore.Value), true);
             if (t.Kind == TargetKind.Clock) return ("출퇴근 기록기", false);
-            if (t.Kind == TargetKind.Fire) return ("철판 불", false);
+            if (t.Kind == TargetKind.Fire) return Shift.CanClose && hand.Empty ? ("불 끄고 마감하기", true) : ("철판 불", false);
             if (t.Kind == TargetKind.Sign) return default;
             if (Shift.Stage == Stage.Close) return default;
             if (t.Kind == TargetKind.Gloves) return Shift.Hard ? ("새 장갑 끼기", true) : default;
@@ -835,7 +887,7 @@ namespace Noreut
                     var b = toasts[t.Index];
                     if (b == null) return default;
                     if (trashMode) return ("토스트 버리기", true);
-                    return b.Wrapped ? ("토스트 집기", true) : (b.Closed ? "포장지를 집어 오세요" : string.Join(", ", b.Layers.Select(l => Food.Name(l.Kind))), false);
+                    return b.Wrapped ? ("토스트 집기", true) : (b.Closed ? "포장지를 집어 오세요 (우클릭: 빵 다시 열기)" : string.Join(", ", b.Layers.Select(l => Food.Name(l.Kind))) + " (우클릭: 맨 위 빼기)", false);
             }
         }
 
