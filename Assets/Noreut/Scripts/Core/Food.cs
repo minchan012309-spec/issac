@@ -41,6 +41,18 @@ namespace Noreut.Core
             }
         }
 
+        /// <summary>재료 원가. 버리거나 남기면 그날 매출에서 빠진다.</summary>
+        public static int Cost(Ingredient i)
+        {
+            switch (i)
+            {
+                case Ingredient.Bread: return 200;
+                case Ingredient.Bacon: case Ingredient.Bulgogi: case Ingredient.Chicken: return 500;
+                case Ingredient.Egg: case Ingredient.Ham: case Ingredient.Hashbrown: case Ingredient.Cheese: return 300;
+                default: return IsSauce(i) ? 100 : 200;
+            }
+        }
+
         /// <summary>한 면이 '완벽'(1.0)에 도달하기까지 걸리는 초.</summary>
         public static float SecondsPerSide(Ingredient i)
         {
@@ -108,11 +120,11 @@ namespace Noreut.Core
             Cook[DownSide] = Math.Min(2.2f, Cook[DownSide] + rate * dt);
         }
 
-        /// <summary>쉬움과 보통. 다 익으면 멈춰서 뒤집어 주기를 기다린다. burns면 그 뒤로 아주 천천히 탄다.</summary>
-        public void TickGentle(float dt, float heat, bool burns)
+        /// <summary>다 익은 뒤로는 난이도에 따라 천천히 탄다. 쉬움은 멈춰서 기다린다.</summary>
+        public void Tick(float dt, float heat, Difficulty level)
         {
             if (DownCook < 1f) Tick(dt, heat);
-            else if (burns) Tick(dt, heat * .12f);
+            else if (level != Difficulty.Easy) Tick(dt, heat * (level == Difficulty.Hard ? .16f : .05f));
         }
 
         public void Flip() => DownSide = 1 - DownSide;
@@ -149,6 +161,7 @@ namespace Noreut.Core
             return n;
         }
 
+        public int Cost { get { int c = 0; foreach (var l in Layers) c += Food.Cost(l.Kind); return c; } }
         public bool Closed => Count(Ingredient.Bread) >= 2;
         public bool CanWrap => Closed && !Wrapped;
 

@@ -11,9 +11,9 @@ namespace Noreut
     public static class KitchenBuilder
     {
         public const string RootName = "Kitchen";
-        public const float GrillTop = .936f, BoardTop = .927f;
+        public const float GrillTop = .936f, BoardTop = .931f;
         public static readonly Vector3[] Slots = MakeSlots();
-        public static readonly Vector3[] BoardSpots = { new Vector3(.69f, BoardTop, .01f), new Vector3(.94f, BoardTop, .01f) };
+        public static readonly Vector3[] BoardSpots = { new Vector3(.715f, BoardTop, -.107f), new Vector3(.9f, BoardTop, -.107f), new Vector3(1.085f, BoardTop, -.107f), new Vector3(.715f, BoardTop, .066f), new Vector3(.9f, BoardTop, .066f), new Vector3(1.085f, BoardTop, .066f) };
 
         /// <summary>음료 꼭지 아래 컵 자리. 순서는 Drinks.MakeTaps와 같다.</summary>
         public static readonly Vector3[] TapSpots = { new Vector3(1.435f, .946f, -.56f), new Vector3(1.425f, .956f, -.8f), new Vector3(1.425f, .956f, -1f) };
@@ -40,7 +40,7 @@ namespace Noreut
                 Setup(go, it.name);
             }
             for (int i = 0; i < Slots.Length; i++) Zone(root, "Slot" + i, Slots[i] + Vector3.up * .012f, new Vector3(.2f, .05f, .21f), TargetKind.Slot, i, "철판");
-            for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.23f, .08f, .27f), TargetKind.Board, i, "조립대");
+            for (int i = 0; i < BoardSpots.Length; i++) Zone(root, "BoardSpot" + i, BoardSpots[i] + Vector3.up * .03f, new Vector3(.18f, .08f, .168f), TargetKind.Board, i, "조립대");
             for (int i = 0; i < TapSpots.Length; i++) Zone(root, "Tap" + i, TapSpots[i] + new Vector3(.04f, .14f, 0), new Vector3(.26f, .38f, .19f), TargetKind.Tap, i, "음료 꼭지");
             Lights(root);
             return root;

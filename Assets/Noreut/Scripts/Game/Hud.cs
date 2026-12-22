@@ -441,10 +441,10 @@ namespace Noreut
         public void Refresh(Shift s)
         {
             day.text = Calendar.Text(s.Day); dayCount.text = $"{s.Day}일차"; clock.text = Calendar.Time(s.Minutes);
-            goal.text = s.Stage == Core.Stage.Open ? $"손님 {Mathf.Min(s.Guests, s.Goal)}/{s.Goal}" : s.Stage == Core.Stage.Prep ? "준비중" : "마감";
+            goal.text = s.Stage == Core.Stage.Open ? $"손님 {s.Guests}/{s.Goal}" : s.Stage == Core.Stage.Prep ? "준비중" : "마감";
             dayBar.rectTransform.sizeDelta = new Vector2(Mathf.Max(8, 308 * Mathf.Clamp01(s.Elapsed / s.Duration)), 8);
             eventText.text = s.Rush ? "<color=#ff7a5c>러시 타임! 주문이 몰려요</color>" : s.Special != null ? "오늘의 메뉴: " + s.Special.Name : Calendar.Name(s.Event);
-            money.text = $"{s.Sales + s.Tips:n0}원"; tips.text = $"그중 팁 {s.Tips:n0}원";
+            money.text = $"{s.Earned:n0}원"; tips.text = s.Wasted > 0 ? $"팁 {s.Tips:n0}  버림 -{s.Wasted:n0}" : $"그중 팁 {s.Tips:n0}원";
             combo.text = s.Combo > 1 ? $"{s.Combo} 콤보" : ""; comboT = Mathf.MoveTowards(comboT, 0, Time.deltaTime * 4); combo.transform.localScale = Vector3.one * (1 + comboT * .35f);
             hygiene.rectTransform.sizeDelta = new Vector2(Mathf.Max(16, 264 * s.Hygiene), 16); hygiene.color = s.Hygiene < .35f ? Red : s.Hygiene < .65f ? Yolk : Green;
             hygieneBox.SetActive(s.Hard);
@@ -524,12 +524,14 @@ namespace Noreut
             float total = cards.Where(c => !c.Dead).Sum(c => 268f), x = -total / 2 + 134;
             tickets.localScale = Vector3.one * Mathf.Clamp((root.rect.width - 740) / Mathf.Max(1, total), .6f, 1); // 주문이 많으면 양쪽 상자를 가리지 않게 줄인다
             for (int i = cards.Count - 1; i >= 0; i--) if (cards[i].Dead && (cards[i].Age += dt) > .35f) { Destroy(cards[i].Root.gameObject); cards.RemoveAt(i); }
+            var lead = cards.FirstOrDefault(c => !c.Dead);
             foreach (var c in cards)
             {
                 var p = c.Root.anchoredPosition;
                 if (c.Dead) { c.Root.anchoredPosition = p + new Vector2(0, (c.Good ? 1300 : -500) * dt); continue; }
                 float left = c.Order.PatienceRatio, jitter = left < .25f && !game.Shift.Easy ? Mathf.Sin(Time.time * 40) * 2 : 0;
                 c.Root.anchoredPosition = Vector2.Lerp(p, new Vector2(x + jitter, -10), 1 - Mathf.Exp(-12 * dt)); x += 268;
+                c.Root.localScale = Vector3.one * Mathf.Lerp(c.Root.localScale.x, c == lead ? 1 : .88f, 1 - Mathf.Exp(-10 * dt)); // 지금 챙길 첫 주문이 제일 크다
                 c.Bar.rectTransform.sizeDelta = new Vector2(Mathf.Max(8, (Slip - 32) * left), 7); c.Bar.color = left > .5f || game.Shift.Easy ? Green : left > .25f ? Yolk : Red;
                 for (int k = 0; k < c.Names.Length; k++) if (c.Order.Lines[k].Done) { c.Names[k].color = Green; if (!c.Names[k].text.EndsWith("완료")) c.Names[k].text += " 완료"; }
                 for (int k = 0; k < c.Cups.Length; k++) if (c.Order.Drinks[k].Done) { c.Cups[k].color = Green; if (!c.Cups[k].text.EndsWith("완료")) c.Cups[k].text += " 완료"; }
@@ -610,7 +612,7 @@ namespace Noreut
 
         static readonly string[] Levels = { "쉬움", "보통", "어려움" };
         static readonly string[] QualityInfo = { "그림자와 빛 반사를 끄고 해상도를 낮춰요. 내장 그래픽용", "그림자를 하나만 남겨요. 저사양 노트북용", "그림자와 빛 반사를 켜요", "그림자를 부드럽게, 구석 음영까지 켜요", "가장 선명해요. 좋은 그래픽 카드용" };
-        static readonly string[] LevelInfo = { "타지 않고, 틀린 재료는 막아 줘요. 손님도 안 떠나요", "천천히 타고, 너무 늦으면 손님이 가요", "빨리 타고, 매장과 배달 주문이 몰려요" };
+        static readonly string[] LevelInfo = { "재료가 타지 않고, 손님도 떠나지 않아요", "천천히 타고, 너무 늦으면 손님이 가요", "빨리 타고, 매장과 배달 주문이 몰려요" };
 
         // ---------- 설정 ----------
         static readonly string[] Tabs = { "화면", "그래픽", "소리", "게임", "접근성" };
@@ -773,13 +775,13 @@ namespace Noreut
             leave = back; pause.gameObject.SetActive(false); Clear(book); Only(book);
             var stage = Stage(book);
             Label(stage, "게임 방법", 60, Yolk, TL, TL, new Vector2(110, -70), new Vector2(500, 70), TextAnchor.UpperLeft, display);
-            string[] steps = { "출근하면 카드 찍고, 철판 불을 켜고, 팻말을 영업중으로 바꿔요", "식빵 두 장과 속재료를 집어서 철판에 놓아요", "초록 고리가 다 차면 클릭해서 뒤집어요", "다 익은 식빵을 도마에 깔고 재료와 소스를 올려요", "남은 식빵을 덮고 포장지를 집어서 토스트를 감싸요", "음료는 컵을 꼭지에 받치고, 다 차면 집어요", "토스트와 음료를 손님에게 건네요", "손님을 다 챙기면 불 끄고, 팻말 바꾸고, 카드 찍고 퇴근!" };
+            string[] steps = { "출근하면 카드 찍고, 철판 불을 켜고, 팻말을 영업중으로 바꿔요", "구울 재료는 여러 번 눌러 4개까지 집고, 철판에 한꺼번에 놓아요", "초록 고리가 다 차면 클릭해서 뒤집어요", "다 익은 식빵을 도마에 깔고 재료와 소스를 올려요", "남은 식빵을 덮고 포장지를 집어서 토스트를 감싸요", "음료는 컵을 꼭지에 받치고, 다 차면 집어요", "토스트와 음료를 손님에게 건네요", "영업이 끝나면 불 끄고, 팻말 바꾸고, 카드 찍고 퇴근!" };
             for (int i = 0; i < steps.Length; i++)
             {
                 var k = Box(stage, TL, TL, new Vector2(110, -170 - i * 72), new Vector2(50, 50), Yolk); Label(k.transform, (i + 1).ToString(), 28, Navy, CC, CC, Vector2.zero, new Vector2(50, 50), TextAnchor.MiddleCenter, black);
                 Label(stage, steps[i], 28, Cream, TL, TL, new Vector2(184, -178 - i * 72), new Vector2(760, 38), TextAnchor.UpperLeft);
             }
-            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n버릴 것은 집어서 오른쪽 벽의 투입구에 넣으세요. 하루는 3분 안에 끝나요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
+            Label(stage, "왼쪽 클릭이나 E로 집고, 다시 눌러서 놓아요. 우클릭은 되돌리기예요.\nWASD로 걷고, 음료와 출퇴근 기록기는 오른쪽 벽에 있어요.\n재료는 마음대로 골라요. 대신 버리거나 남기면 재료값이 빠져요. 하루는 3분 안에 끝나요.", 24, A(Cream, .85f), TL, TL, new Vector2(110, -768), new Vector2(860, 160), TextAnchor.UpperLeft).lineSpacing = 1.35f;
             Label(stage, "레시피", 60, Yolk, TL, TL, new Vector2(1010, -70), new Vector2(500, 70), TextAnchor.UpperLeft, display);
             for (int i = 0; i < Recipe.Menu.Length + Drinks.All.Length; i++)
             {
@@ -802,11 +804,11 @@ namespace Noreut
             var c = game.Career;
             Label(stage, s.Cleared ? $"{s.Day}일차 클리어!" : $"{s.Day}일차 퇴근!", 84, Yolk, TL, TL, new Vector2(130, -90), new Vector2(800, 100), TextAnchor.UpperLeft, display);
             Label(stage, $"{Calendar.Text(s.Day)}, {Calendar.Name(s.Event)}", 28, A(Cream, .8f), TL, TL, new Vector2(136, -62), new Vector2(700, 36), TextAnchor.UpperLeft);
-            string[,] rows = { { "챙긴 손님", $"{s.Guests}명" }, { "토스트와 음료", $"{s.Served}개, {s.DrinksSold}잔" }, { "놓친 주문", $"{s.Lost}건" }, { "매출", $"{s.Sales:n0}원" }, { "팁", $"{s.Tips:n0}원" }, { "사장님 보너스", s.Bonus > 0 ? $"{s.Bonus:n0}원" : "-" }, { "별점", s.StarAverage > 0 ? $"{s.StarAverage:0.0} / 5" : "-" }, { "퇴근 시각", Calendar.Time(s.Minutes) } };
+            string[,] rows = { { "챙긴 손님", $"{s.Guests}명" }, { "토스트와 음료", $"{s.Served}개, {s.DrinksSold}잔" }, { "놓친 주문", $"{s.Lost}건" }, { "매출", $"{s.Sales:n0}원" }, { "팁", $"{s.Tips:n0}원" }, { "버리고 남긴 재료", s.Wasted > 0 ? $"-{s.Wasted:n0}원" : "없음" }, { "사장님 보너스", s.Bonus > 0 ? $"{s.Bonus:n0}원" : "-" }, { "별점", s.StarAverage > 0 ? $"{s.StarAverage:0.0} / 5" : "-" }, { "퇴근 시각", Calendar.Time(s.Minutes) } };
             for (int i = 0; i < rows.GetLength(0); i++)
             {
-                Label(stage, rows[i, 0], 32, A(Cream, .75f), TL, TL, new Vector2(134, -230 - i * 66), new Vector2(400, 40), TextAnchor.UpperLeft);
-                Label(stage, rows[i, 1], 42, Cream, TL, TR, new Vector2(820, -224 - i * 66), new Vector2(400, 48), TextAnchor.UpperRight, display);
+                Label(stage, rows[i, 0], 32, A(Cream, .75f), TL, TL, new Vector2(134, -230 - i * 60), new Vector2(400, 40), TextAnchor.UpperLeft);
+                Label(stage, rows[i, 1], 42, Cream, TL, TR, new Vector2(820, -224 - i * 60), new Vector2(400, 48), TextAnchor.UpperRight, display);
             }
             string talk = "사장님: " + (s.Lost == 0 && s.StarAverage >= 4.5f ? "손이 정말 빠르네요. 내일도 부탁해요" : s.Lost > s.Guests ? "많이 바빴죠? 내일은 같이 천천히 해 봐요" : s.StarAverage >= 4 ? "손님들이 맛있대요!" : "수고했어요. 조심히 들어가요");
             Label(stage, talk, 30, Yolk, TL, TL, new Vector2(134, -780), new Vector2(700, 40), TextAnchor.UpperLeft);

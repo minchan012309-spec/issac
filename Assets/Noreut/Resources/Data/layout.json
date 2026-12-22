@@ -210,16 +210,16 @@
   {
    "name": "Board",
    "model": "ph_board",
-   "x": 0.82,
+   "x": 0.9,
    "y": 0.9,
-   "z": 0.0,
+   "z": -0.02,
    "yaw": 0,
-   "scale": 1
+   "scale": 1.15
   },
   {
    "name": "Src_Paper",
    "model": "paperstack",
-   "x": 1.2,
+   "x": 1.4,
    "y": 0.9,
    "z": 0.0,
    "yaw": -6,

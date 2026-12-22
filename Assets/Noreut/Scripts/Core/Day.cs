@@ -135,6 +135,8 @@ namespace Noreut.Core
         };
 
         static readonly string[] Small = { "금방 되죠?", "냄새 좋다", "처음 왔는데 뭐가 맛있어요?", "아침을 못 먹었어요", "바삭하게 부탁드려요", "친구가 여기 추천했어요", "버스 오기 전에 될까요?", "어제도 생각났어요", "하나 먹고 출근하려고요", "천천히 해 주세요", "사진 보고 왔어요", "오늘은 이게 당기네요" };
+        static readonly string[] Dry = { "마실 것만 하나 주세요", "토스트는 됐고 음료만요", "목말라서 들어왔어요" };
+        public static string Thirsty(int seed) => Dry[(seed & 0x7fffffff) % Dry.Length];
         public static string Chat(int seed) => Small[(seed & int.MaxValue) % Small.Length];
     }
 }

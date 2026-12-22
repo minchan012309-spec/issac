@@ -24,7 +24,7 @@ namespace Noreut
             v.transform.SetParent(root, false);
             v.Order = order; v.Seat = seatIndex;
             var r = new System.Random(order.CustomerSeed);
-            v.seat = new Vector3(-.88f + .44f * seatIndex, 0, 1.45f + (seatIndex % 2) * .2f);
+            v.Sit(seatIndex);
             v.exit = new Vector3(1.5f, 0, 5.9f); // 열린 출입문으로 드나든다
             v.transform.localPosition = v.exit;
             int who = order.Regular >= 0 ? System.Array.IndexOf(People, Regular.All[order.Regular].Person) : r.Next(People.Length);
@@ -59,6 +59,9 @@ namespace Noreut
                 return;
             }
         }
+
+        /// <summary>줄에서 몇 번째인지. 0이 맨 왼쪽이고 먼저 온 손님이다.</summary>
+        public void Sit(int index) { Seat = index; seat = new Vector3(-.66f + .44f * index, 0, 1.45f + (index % 2) * .2f); }
 
         public void React(bool happy) => joy = happy ? 1.4f : 0;
 

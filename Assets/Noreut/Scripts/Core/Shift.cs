@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Noreut.Core
 {
-    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고, 틀린 재료를 막아 주고, 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 빨리 타고 주문이 몰린다.</summary>
+    /// <summary>배달은 어려움에만 있다. 쉬움: 타지 않고, 손님이 떠나지 않는다. 보통: 태우거나 놓칠 수 있지만 넉넉하다. 어려움: 빨리 타고 주문이 몰린다.</summary>
     public enum Difficulty { Easy, Normal, Hard }
 
     public enum Upgrade { Heat, Gloves, Patience, Drinks, Decor }
@@ -65,7 +65,9 @@ namespace Noreut.Core
     {
         /// <summary>한 판은 3분을 넘기지 않는다.</summary>
         public const float MaxSeconds = 165f;
-        public int MaxOrders => Hard ? 3 : 2;
+        public int MaxOrders => Hard ? 4 : 3;
+        /// <summary>문 닫기 이만큼 전부터는 새 손님을 받지 않는다.</summary>
+        public const float LastCall = 30f;
         public readonly Career Career;
         public readonly int Day;
         public readonly float Duration;
@@ -78,6 +80,10 @@ namespace Noreut.Core
         public int DrinksSold { get; private set; }
         /// <summary>주문을 다 받고 돌아간 손님 수.</summary>
         public int Guests { get; private set; }
+        /// <summary>버리거나 남긴 재료값. 정산에서 뺀다.</summary>
+        public int Wasted { get; private set; }
+        public void Waste(int cost) => Wasted += cost;
+        public int Earned => Sales + Tips - Wasted;
         public int Bonus { get; private set; }
         public int Lost { get; private set; }
         public int Combo { get; private set; }
@@ -100,10 +106,9 @@ namespace Noreut.Core
         public readonly Difficulty Level;
         public bool Easy => Level == Difficulty.Easy;
         public bool Hard => Level == Difficulty.Hard;
-        /// <summary>이만큼 손님을 챙기면 그날은 클리어.</summary>
+        /// <summary>이만큼 손님을 챙기면 그날은 클리어. 문 닫을 때까지 더 받을 수 있다.</summary>
         public readonly int Goal;
         public bool Cleared => Guests >= Goal;
-        int spawned;
 
         /// <summary>첫 토스트를 건넬 때까지 시간과 인내심이 멈추는 연습 상태.</summary>
         public bool Tutorial { get; private set; }
@@ -136,9 +141,9 @@ namespace Noreut.Core
             Day = career.day;
             Level = level;
             Duration = MaxSeconds;
-            Goal = Hard ? Math.Min(4, 2 + (Day + 1) / 4) : Easy || Day <= 9 ? 2 : 3;
+            Goal = Hard ? Math.Min(6, 4 + Day / 4) : Easy ? 3 : Math.Min(5, 3 + Day / 5);
             rng = new Random(seed);
-            menu = Recipe.Unlocked(Day);
+            menu = Recipe.Unlocked(Day).Where(r => !Easy || r.Fillings.Length <= 5).ToList();
             Event = Calendar.Event(Day);
             Special = Event == DayEvent.Special ? Calendar.Special(Day) : null;
             drinks = Drinks.Unlocked(Day);
@@ -154,7 +159,7 @@ namespace Noreut.Core
         public void Tick(float dt)
         {
             if (Stage != Stage.Open) return;
-            if (Cleared || Closing) { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); return; }
+            if (Closing || !Tutorial && TimeLeft < LastCall && Orders.Count == 0) { Stage = Stage.Close; Orders.Clear(); Closed?.Invoke(); return; }
             if (Tutorial)
             {
                 if (Orders.Count == 0) Spawn();
@@ -162,7 +167,7 @@ namespace Noreut.Core
             }
             Elapsed += dt;
             nextOrder -= dt;
-            if (!Closing && Orders.Count < MaxOrders && (!Easy || spawned < Goal) && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 5f))
+            if (TimeLeft >= LastCall && Orders.Count < MaxOrders && (nextOrder <= 0 || Orders.Count == 0 && nextOrder < Gap() - 3f))
             {
                 Spawn();
                 nextOrder = Gap();
@@ -182,18 +187,17 @@ namespace Noreut.Core
 
         float Gap()
         {
-            if (!Hard) return 18f;
-            float g = Math.Max(19f, 27f - Day);
+            if (!Hard) return 11f;
+            float g = Math.Max(9f, 13f - .4f * Day);
             return Rush ? g * 0.6f : g;
         }
 
         void Spawn()
         {
-            spawned++;
             var o = new Order { Number = ++number, CustomerSeed = rng.Next(), Delivery = Hard && Day >= 2 && rng.NextDouble() < 0.35 };
             double roll = rng.NextDouble();
             int count = Day < 2 || !Hard ? 1 : roll < 0.12 + 0.02 * Day ? 2 : 1;
-            if (Hard && Day >= 5 && roll < 0.08) count = 3;
+            if (Hard && Day >= 5 && roll < 0.05) count = 3;
             Regular regular = null;
             if (!Tutorial && !o.Delivery && Day >= 2 && rng.NextDouble() < .5)
             {
@@ -205,6 +209,12 @@ namespace Noreut.Core
             {
                 if (regular?.Cup != null && drinks.Contains(regular.Cup.Value)) { if (Event == DayEvent.DrinkSale || rng.NextDouble() < .7) o.Drinks.Add(new DrinkLine { Kind = regular.Cup.Value }); }
                 else if (Event == DayEvent.DrinkSale || Day == 2 || rng.NextDouble() < .45) o.Drinks.Add(new DrinkLine { Kind = drinks[rng.Next(drinks.Count)] });
+            }
+            // 음료만 사러 오는 손님도 있다.
+            if (!Tutorial && drinks.Count > 0 && regular == null && !o.Delivery && rng.NextDouble() < (Easy ? .4 : .25))
+            {
+                count = 0; o.Talk = Regular.Thirsty(o.CustomerSeed);
+                if (o.Drinks.Count == 0) o.Drinks.Add(new DrinkLine { Kind = drinks[rng.Next(drinks.Count)] });
             }
             for (int i = 0; i < count; i++)
             {
@@ -218,7 +228,7 @@ namespace Noreut.Core
                 }
                 o.Lines.Add(line);
             }
-            float p = (Math.Max(105f, 130f - 3f * Day) + 40f * (count - 1)) * Career.PatienceMul;
+            float p = (Math.Max(115f, 140f - 3f * Day) + 40f * Math.Max(0, count - 1)) * Career.PatienceMul;
             if (!Hard) p = 140f * Career.PatienceMul;
             if (o.Delivery) p *= 1.25f;
             p += 15f * o.Drinks.Count;
@@ -281,10 +291,10 @@ namespace Noreut.Core
             if (o.Complete)
             {
                 r.OrderComplete = true; Guests++;
-                float avg = o.ScoreSum / o.Lines.Count;
+                float avg = o.Lines.Count == 0 ? 100f : o.ScoreSum / o.Lines.Count;
                 if (avg >= 75f)
                 {
-                    float tip = o.PatienceRatio * 12f * o.Lines.Count + (o.Regular >= 0 ? 4 * Regular.Heart(Career.visits[o.Regular]) : 0);
+                    float tip = o.PatienceRatio * 12f * Math.Max(.4f, o.Lines.Count) + (o.Regular >= 0 ? 4 * Regular.Heart(Career.visits[o.Regular]) : 0);
                     if (Event == DayEvent.Rain) tip *= 1.5f; else if (Event == DayEvent.Payday) tip *= 2f;
                     r.Tip = (int)(tip * Career.TipMul) * 100;
                 }
@@ -300,7 +310,7 @@ namespace Noreut.Core
         public void Settle()
         {
             if (Event == DayEvent.Boss && StarAverage >= 4.5f) Bonus = 8000;
-            Career.money += Sales + Tips + Bonus;
+            Career.money = Math.Max(0, Career.money + Earned + Bonus);
             Career.bestCombo = Math.Max(Career.bestCombo, BestCombo);
             Career.day = Day + 1;
         }
