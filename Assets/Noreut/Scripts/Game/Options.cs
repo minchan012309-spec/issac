@@ -11,6 +11,12 @@ namespace Noreut
     public static class Options
     {
         const string Key = "noreut.options";
+        /// <summary>축제 부스용 빌드. 껐다 켜면 게임 기록이 처음으로 돌아간다.</summary>
+#if BOOTH
+        public static readonly bool Booth = true;
+#else
+        public static readonly bool Booth = false;
+#endif
 
         [Serializable]
         public sealed class Data
@@ -41,6 +47,13 @@ namespace Noreut
         {
             try { Now = JsonUtility.FromJson<Data>(PlayerPrefs.GetString(Key, "{}")) ?? new Data(); }
             catch (ArgumentException) { Now = new Data(); } // 저장이 깨졌으면 기본값으로 시작
+            if (Booth)
+            {
+                // 화면, 그래픽, 소리는 그 컴퓨터에 맞춘 값이라 남기고, 앞사람이 바꾼 난이도와 조작만 되돌린다.
+                var d = new Data();
+                Now.difficulty = d.difficulty; Now.look = d.look; Now.invertY = d.invertY; Now.fov = d.fov; Now.uiScale = d.uiScale;
+                Now.guide = d.guide; Now.labels = d.labels; Now.aimHelp = d.aimHelp; Now.shake = d.shake; Now.colorSafe = d.colorSafe;
+            }
             Suggest();
             Now.quality = Mathf.Clamp(Now.quality, 0, Qualities.Length - 1);
             Now.difficulty = Mathf.Clamp(Now.difficulty, 0, 2);

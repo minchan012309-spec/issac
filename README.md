@@ -16,6 +16,7 @@
 3. `Assets/Noreut/Scenes/Main`을 열고 재생합니다.
 4. 입력 오류가 나면 `Project Settings > Player > Active Input Handling`을 `Both`로 바꿉니다.
 5. 실행 파일은 `토스트게임 > Windows 빌드` 또는 `Mac 빌드`로 만듭니다.
+6. 축제 부스에서는 `토스트게임 > 축제 부스용 Windows 빌드`(`Builds/Booth/Soonchae.exe`)를 씁니다. 껐다 켜면 일차, 돈, 가게 꾸미기, 단골, 튜토리얼, 난이도, 조작 설정이 처음으로 돌아가고, 화면과 그래픽, 소리 설정만 남습니다.
 
 ## 조작
 

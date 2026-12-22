@@ -104,12 +104,12 @@ namespace Noreut
         // ---------- 진행 ----------
         Career LoadCareer()
         {
-            var c = JsonUtility.FromJson<Career>(PlayerPrefs.GetString(SaveKey, "{}")) ?? new Career();
+            var c = JsonUtility.FromJson<Career>(Options.Booth ? "{}" : PlayerPrefs.GetString(SaveKey, "{}")) ?? new Career();
             c.Repair();
             return c;
         }
 
-        public void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(Career)); PlayerPrefs.Save(); }
+        public void Save() { if (Options.Booth) return; PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(Career)); PlayerPrefs.Save(); }
 
         public void ResetCareer() { Career = new Career(); Save(); Unlock(1); hud.ShowTitle(); }
 
@@ -267,7 +267,7 @@ namespace Noreut
             hud.ShowStep(step.at, step.text, Shift.Tutorial);
             // 도우미: 다음에 할 것이 노랗게 반짝인다. 지금 가리키는 물건이면 흰 윤곽선이 우선.
             float blink = .5f + .5f * Mathf.Sin(Time.time * 3);
-            helpLine.Style(Color.Lerp(new Color(.75f, .62f, .38f), new Color(1.05f, .9f, .6f), blink), 2 + blink);
+            helpLine.Style(new Color(.02f, .42f, 1.1f, .45f + .45f * blink), 1);
             var pointing = hover ? Visible(hover) : null;
             helpLine.Show(step.at.HasValue && nextObject != pointing ? nextObject : null);
             if (Shift.Finished && !hands.Busy) EndDay();
@@ -339,7 +339,7 @@ namespace Noreut
                 Fx.Rate(s.Smoke, g == Doneness.Burnt ? 16 : g == Doneness.Over ? 8 : 2.5f, g >= Doneness.Over ? new Color(.16f, .15f, .14f, .5f) : new Color(1, 1, 1, .13f));
                 if (g == Doneness.Perfect && !s.Rang) { s.Rang = true; Sfx.Play("ding", .22f, 1.2f); }
                 if (g == Doneness.Over && !s.Warned) { s.Warned = true; Sfx.Play("error", .35f); }
-                hud.Gauge(i, KitchenBuilder.Slots[i] + new Vector3(0, .05f, .085f), s.Item, s.Item.IsBurnt ? "탔어요" : Coach.CanFlip(s.Item, Shift.Hard) ? "뒤집기" : Coach.CanLift(s.Item, Shift.Hard) ? "완성" : null);
+                hud.Gauge(i, KitchenBuilder.Slots[i] + new Vector3(0, .05f, .085f), s.Item, s.Item.IsBurnt ? "탔어요" : null);
             }
             Sfx.Sizzle(n);
         }
@@ -384,7 +384,7 @@ namespace Noreut
             if (string.IsNullOrEmpty(info.text) && !hand.Empty) info = (hand.Name + " 들고 있음", false);
             hud.Cursor(info.text, info.can);
             var seen = hover && info.can ? Visible(hover) : null;
-            hoverLine.Style(nextObject && nextObject == seen ? new Color(1.05f, .9f, .6f) : new Color(.95f, .95f, .95f), 2.5f);
+            hoverLine.Style(new Color(.04f, .55f, 1.3f, 1), 1.15f);
             hoverLine.Show(seen);
             // 놓을 빈자리는 윤곽선을 두를 물건이 없으니 바닥을 밝힌다.
             bool spotLit = hover && info.can && !seen && (hover.Kind == TargetKind.Slot || hover.Kind == TargetKind.Board);

@@ -23,7 +23,7 @@ namespace Noreut.EditorTools
         }
 
         /// <summary>재질이나 씬 설정이 바뀌면 숫자를 올린다. 새 버전을 덮어쓴 프로젝트도 열 때 알아서 다시 설정된다.</summary>
-        const string Version = "7", Stamp = Settings + "/version.txt";
+        const string Version = "8", Stamp = Settings + "/version.txt";
         static bool UpToDate => File.Exists(ScenePath) && File.Exists(Stamp) && File.ReadAllText(Stamp) == Version;
 
         [MenuItem("토스트게임/프로젝트 다시 설정")]
@@ -241,11 +241,13 @@ namespace Noreut.EditorTools
 
         [MenuItem("토스트게임/Windows 빌드")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/Soonchae.exe");
+        [MenuItem("토스트게임/축제 부스용 Windows 빌드")]
+        public static void BuildBooth() => Build(BuildTarget.StandaloneWindows64, "Builds/Booth/Soonchae.exe", "BOOTH");
         [MenuItem("토스트게임/Mac 빌드")]
         public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "Builds/Mac/Soonchae.app");
-        static void Build(BuildTarget t, string path)
+        static void Build(BuildTarget t, string path, params string[] defines)
         {
-            var r = BuildPipeline.BuildPlayer(new[] { ScenePath }, path, t, BuildOptions.None);
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = path, target = t, targetGroup = BuildTargetGroup.Standalone, extraScriptingDefines = defines });
             Debug.Log($"[토스트게임] 빌드 {r.summary.result}: {path}");
         }
     }
